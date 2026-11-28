@@ -622,11 +622,43 @@ let view=store.view||'dashboard';
 function yearList(){return Object.keys(store.years).sort((a,b)=>parseInt(a)-parseInt(b));}
 function syncTeacherNames(){if(state.staff&&state.staff.length)state.settings.teachers=state.staff.map(s=>s.name);}
 // If the browser's storage is full, say so instead of failing silently (the change stays on screen until the page is reloaded).
+// The console's data is saved in the browser's database (IndexedDB), which is limited by free disk space rather than
+// the ~5 MB of localStorage. localStorage is only used if the database can't be opened. Old localStorage data moves over once.
 let saveWarnAt=0;
-function save(){syncTeacherNames();store.years[store.activeYear]=state;store.view=view;
-  try{localStorage.setItem(MKEY,JSON.stringify(store));lastSave={at:Date.now(),ok:true};}
-  catch(err){console.error('Save failed',err);lastSave={at:Date.now(),ok:false};if(Date.now()-saveWarnAt>8000){saveWarnAt=Date.now();const kb=Math.round(JSON.stringify(store).length/1024);
-    alert('Your last change could not be saved: this browser\'s storage for the console is full (about '+kb+' KB of data).\n\nWhat to do:\n1. Click Backup / Export now to keep a copy.\n2. Empty the Trash, and delete old file thumbnails or tasks you no longer need.\n3. Then make the change again.\n\nUploaded files (essays, reports, minutes) are kept separately and are not affected.');}}
+const SDB_NAME='asp-console-data';let sdbReady=false,sdbP=null,sdbOK=true,sdbBusy=false,sdbPending=null;
+function sdb(){if(sdbP)return sdbP;sdbP=new Promise((res,rej)=>{try{const r=indexedDB.open(SDB_NAME,1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('kv'))r.result.createObjectStore('kv');};r.onsuccess=()=>res(r.result);r.onerror=()=>{sdbP=null;rej(r.error||new Error('Database unavailable'));};}catch(e){sdbP=null;rej(e);}});return sdbP;}
+function sdbGet(k){return sdb().then(db=>new Promise((res,rej)=>{const q=db.transaction('kv','readonly').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);}));}
+function sdbSet(k,v){return sdb().then(db=>new Promise((res,rej)=>{const tx=db.transaction('kv','readwrite');tx.objectStore('kv').put(v,k);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error||new Error('Save aborted'));}));}
+// Writes are queued so only the newest copy is written if changes come quickly.
+function sdbWrite(json){if(sdbBusy){sdbPending=json;return;}sdbBusy=true;
+  sdbSet('store',json).then(()=>{lastSave={at:Date.now(),ok:true};},err=>{console.error('Save failed',err);lastSave={at:Date.now(),ok:false};saveFailAlert(json.length,err);})
+    .finally(()=>{sdbBusy=false;try{eeSaveChipUpdate();}catch(x){}if(sdbPending){const j=sdbPending;sdbPending=null;sdbWrite(j);}});}
+function saveFailAlert(len,err){if(Date.now()-saveWarnAt<8000)return;saveWarnAt=Date.now();const kb=Math.round(len/1024);
+  alert('Your last change could not be saved ('+kb+' KB of data).'+(err&&err.name==='QuotaExceededError'?' This computer is very low on disk space.':'')+'\n\nWhat to do:\n1. Click Backup / Export now to keep a copy.\n2. Free some space (Trash, old files), then make the change again.');}
+// Load from the database at start-up. Returns true if it replaced what was read from localStorage.
+async function storeFromDB(){
+  if(!window.indexedDB){sdbOK=false;sdbReady=true;return false;}
+  let rec=null;try{rec=await sdbGet('store');}catch(e){sdbOK=false;sdbReady=true;return false;}
+  const legacy=localStorage.getItem(MKEY);
+  if(rec){try{const s=JSON.parse(rec);if(s&&s.years&&s.activeYear&&s.years[s.activeYear]){
+      let ls=null;try{ls=legacy&&JSON.parse(legacy);}catch(x){}
+      // Keep whichever copy is newer (localStorage is only newer if the database failed for a while).
+      const use=(ls&&ls.years&&ls.activeYear&&ls.years[ls.activeYear]&&ls._at&&(!s._at||ls._at>s._at))?ls:s;
+      Object.values(use.years).forEach(normYear);use.view=use.view||'dashboard';use.seeded=use.seeded!==false;if(!use.trash)use.trash=[];store=use;state=store.years[store.activeYear];view=store.view||'dashboard';
+    }}catch(e){console.error('Stored data unreadable',e);sdbOK=false;sdbReady=true;alert('The saved data in this browser could not be read. Nothing has been overwritten. Restore from your latest backup (Backup / Export → Restore).');return false;}}
+  // Copy into the database, check it, then free localStorage.
+  try{const json=JSON.stringify(store);await sdbSet('store',json);const back=await sdbGet('store');if(back===json&&legacy){localStorage.removeItem(MKEY);try{localStorage.removeItem(KEY);}catch(x){}}}
+  catch(e){console.error('Could not move data to the database',e);sdbOK=false;}
+  sdbReady=true;
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
+  return !!rec;
+}
+function save(){syncTeacherNames();store.years[store.activeYear]=state;store.view=view;store._at=Date.now();
+  const json=JSON.stringify(store);
+  if(!sdbReady){/* Start-up: the database copy hasn't been read yet, so don't overwrite it. */}
+  else if(sdbOK&&window.indexedDB)sdbWrite(json);
+  else{try{localStorage.setItem(MKEY,json);lastSave={at:Date.now(),ok:true};}
+    catch(err){console.error('Save failed',err);lastSave={at:Date.now(),ok:false};saveFailAlert(json.length,err);}}
   try{refreshBadges();}catch(err){console.error(err);}
   try{eeSaveChipUpdate();abkSchedule();}catch(err){console.error(err);}}
 var lastSave=null;
@@ -5423,10 +5455,14 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-abk]');if(!b)return;ev.preventDefault();
   if(abkState==='on'){if(confirm('Turn off auto-backup to '+(abkHandle?abkHandle.name:'the file')+'?\n\nYour work still saves in this browser as you go.'))abkTurnOff();}
   else if(abkState==='paused')abkResume();else abkTurnOn();});
-function eeSaveChipHTML(){
+let stEst=null,stEstAt=0;
+function stEstRefresh(){if(Date.now()-stEstAt<60000||!navigator.storage||!navigator.storage.estimate)return;stEstAt=Date.now();
+  navigator.storage.estimate().then(r=>{stEst=r;document.querySelectorAll('.eesv.ok').forEach(el=>el.title=eeSaveTip());}).catch(()=>{});}
+function eeSaveTip(){return 'Every tick, band, note, comment and meeting is saved on this computer the moment you make it. Unsent pop-up text is kept as a draft.'+(stEst&&stEst.quota?'\nStorage used: '+fmtSize(stEst.usage)+' of about '+fmtSize(stEst.quota)+' available to the console.':'');}
+function eeSaveChipHTML(){stEstRefresh();
   const s=lastSave&&!lastSave.ok
-    ?`<span class="eesv bad" title="This browser's storage for the console is full. Use Backup / Export, then free some space.">⚠ Last change not saved</span>`
-    :`<span class="eesv ok" title="Every tick, band, note, comment and meeting is saved in this browser the moment you make it. Unsent pop-up text is kept as a draft.">✓ ${lastSave?'Auto-saved · '+abkTime(lastSave.at):'Auto-saves as you work'}</span>`;
+    ?`<span class="eesv bad" title="The last change could not be saved. Use Backup / Export, then free some space on this computer.">⚠ Last change not saved</span>`
+    :`<span class="eesv ok" title="${esc(eeSaveTip())}">✓ ${lastSave?'Auto-saved · '+abkTime(lastSave.at):'Auto-saves as you work'}</span>`;
   const b={on:['💾 Backup file on','Saving a copy to '+(abkHandle?abkHandle.name:'your file')+' a few seconds after each change'+(abkLast?' (last at '+abkTime(abkLast)+')':'')+'. Click to turn off.'],
     paused:['⏸ Backup file paused','The browser needs your OK to keep writing to the backup file. Click to resume.'],
     error:['⚠ Backup file failed','The last write to the backup file failed. Click to choose the file again.'],
@@ -5544,6 +5580,8 @@ function migrateTitles(){
   }));
   if(changed)save();
 }
+(async function(){
+try{await storeFromDB();}catch(e){console.error(e);sdbReady=true;}
 try{
   migrateTitles();
   // IGCSE (Grades 9 & 10) never carry HL/SL — clear any that slipped in.
@@ -5580,7 +5618,7 @@ try{
   try{abkInit();}catch(e){}
   // Opened from the Gmail bookmark: list the selected email's items, ready to add.
   try{if((location.hash||'').indexOf('#cap=')===0){const cap=decodeURIComponent(location.hash.slice(5));history.replaceState(null,'',location.pathname+location.search);if(cap.trim())localCaptureReview(cap,'',{});}}catch(e){}
-}catch(err){console.error('Boot error:',err);}
+}catch(err){console.error('Boot error:',err);}})();
 </script>
 </body>
 </html>
