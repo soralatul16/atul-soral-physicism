@@ -1538,6 +1538,7 @@ function assessPanel(i){
     </div>
     <div style="display:flex;gap:7px;margin-top:8px;flex-wrap:wrap;align-items:center">
       <button class="btn sm" id="i_reassess" type="button">↻ Re-assess current file</button>
+      <button class="btn sm ghost" id="i_assessdel" type="button">🗑 Remove AI assessment</button>
       <label style="display:flex;align-items:center;gap:7px;font-size:12.5px;cursor:pointer;margin-left:auto"><input type="checkbox" id="i_flag" ${i.flagged?'checked':''}> <span style="color:var(--crit);font-weight:600">🚩 Flag this work</span></label>
     </div>
   </div>`;
@@ -3614,7 +3615,7 @@ function iaModal(i){
   const edit=!!i;i=i||{grade:'Grade 11',stage:'Proposal',supervisor:'Atul Soral'};
   const teachOpts=state.settings.teachers;
   const files=edit?filesOf(i):[];
-  const fileList=files.length?files.map(f=>`<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)">${f.thumb?`<img src="${f.thumb}" style="width:30px;height:30px;object-fit:cover;border-radius:5px">`:(f.link?'<span style="font-size:16px">🔗</span>':'<span style="font-size:16px">📄</span>')}<div style="flex:1;min-width:0"><div style="font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${f.link?`<a href="${esc(f.link)}" target="_blank" rel="noopener" style="color:var(--brand);text-decoration:none">${esc(f.name)} ↗</a>`:esc(f.name)}</div><div class="mini">${f.stage?esc(f.stage)+' · ':''}${f.note?esc(f.note):(f.link?'opens in Drive':'no note')}</div></div>${f.id!=='legacy'?`<button class="row-del" data-ifdel="${f.id}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg></button>`:''}</div>`).join(''):'<div class="mini">No files yet.</div>';
+  const fileList=files.length?files.map(f=>`<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)">${/^data:image\//.test(f.thumb||'')?`<img src="${f.thumb}" style="width:30px;height:30px;object-fit:cover;border-radius:5px">`:(f.link?'<span style="font-size:16px">🔗</span>':'<span style="font-size:16px">📄</span>')}<div style="flex:1;min-width:0"><div style="font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${f.link?`<a href="${esc(f.link)}" target="_blank" rel="noopener" style="color:var(--brand);text-decoration:none">${esc(f.name)} ↗</a>`:esc(f.name)}</div><div class="mini">${f.stage?esc(f.stage)+' · ':''}${f.note?esc(f.note):(f.link?'opens in Drive':'no note')}</div></div>${f.thumb&&!f.link?`<button type="button" class="btn sm ghost" data-ifdl="${f.id}" title="Download">⬇</button>`:''}<button type="button" class="btn sm ghost" data-ifedit="${f.id}" title="Rename or change the stage / note">✎</button><button type="button" class="row-del" data-ifdel="${f.id}" title="Delete this file"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg></button></div>`).join(''):'<div class="mini">No files yet.</div>';
   modal(`
     <div class="modal-head"><h3>${edit?esc(i.student):'New student'}</h3><button class="x" data-close>×</button></div>
     <div class="modal-body">
@@ -3662,12 +3663,24 @@ function iaModal(i){
     {const fin=$('#if_fileinput');if(fin)fin.onchange=e=>{const f=e.target.files[0];if(!f)return;persistIA();i.files=i.files||[];const rec={id:uid(),name:f.name,note:$('#if_note').value.trim(),stage:$('#if_stage').value,thumb:null,at:Date.now()};i.fileName=f.name;
         if(f.type&&f.type.startsWith('image/')){readImageScaled(f,data=>{rec.thumb=data;i.fileThumb=data;i.files.push(rec);save();closeModal();iaModal(i);toast('File added');});}
         else{readFileData(f,data=>{rec.thumb=data;i.files.push(rec);save();closeModal();iaModal(i);toast('File added');});}};}
-    document.querySelectorAll('[data-ifdel]').forEach(b=>b.onclick=()=>{i.files=(i.files||[]).filter(f=>f.id!==b.dataset.ifdel);save();closeModal();iaModal(i);});
+    // Older uploads were kept as a single file on the student (fileName / fileThumb), so edit and delete handle that case too.
+    const ifSync=()=>{const real=(i.files||[]).filter(x=>!x.link);const last=real[real.length-1];i.fileName=last?last.name:'';const img=real.filter(x=>/^data:image\//.test(x.thumb||'')).pop();i.fileThumb=img?img.thumb:null;};
+    const ifReal=id=>{if(id==='legacy'&&!(i.files&&i.files.length)){const l=filesOf(i)[0];i.files=[Object.assign({},l,{id:uid()})];return i.files[0];}return (i.files||[]).find(x=>x.id===id);};
+    document.querySelectorAll('[data-ifdel]').forEach(b=>b.onclick=()=>{persistIA();const f=filesOf(i).find(x=>x.id===b.dataset.ifdel);if(!f)return;
+      if(!confirm('Delete “'+f.name+'” from '+i.student+'\'s folder? This cannot be undone.'))return;
+      if(b.dataset.ifdel==='legacy'&&!(i.files&&i.files.length)){i.fileName='';i.fileThumb=null;}else{i.files=(i.files||[]).filter(x=>x.id!==b.dataset.ifdel);ifSync();}
+      if(i.assess&&(!i.assess.fileName||i.assess.fileName===f.name)&&confirm('Also remove the AI assessment'+(i.assess.fileName?' made from “'+i.assess.fileName+'”':'')+'?'))delete i.assess;
+      save();closeModal();iaModal(i);toast('File deleted');});
+    document.querySelectorAll('[data-ifedit]').forEach(b=>b.onclick=()=>{persistIA();const f=ifReal(b.dataset.ifedit);if(!f)return;
+      const nm=prompt('File name',f.name);if(nm===null)return;const st=prompt('Stage (e.g. Proposal, Draft, Final)',f.stage||'');if(st===null)return;const nt=prompt('Note (optional)',f.note||'');if(nt===null)return;
+      f.name=nm.trim()||f.name;f.stage=st.trim();f.note=nt.trim();ifSync();save();closeModal();iaModal(i);toast('File updated');});
+    document.querySelectorAll('[data-ifdl]').forEach(b=>b.onclick=()=>{const f=filesOf(i).find(x=>x.id===b.dataset.ifdl);if(!f||!f.thumb)return;const a=document.createElement('a');a.href=f.thumb;a.download=f.name||'file';document.body.appendChild(a);a.click();a.remove();});
     $('#if_addlink').onclick=()=>{persistIA();let url=$('#if_link').value.trim();if(!url){toast('Paste a link first');return;}if(!/^https?:\/\//i.test(url))url='https://'+url;i.files=i.files||[];let nm='Drive link';try{nm=new URL(url).hostname.replace(/^www\./,'');}catch(e){}i.files.push({id:uid(),name:$('#if_note').value.trim()||nm,note:$('#if_note').value.trim()?'':('link · '+nm),link:url,stage:$('#if_stage').value,thumb:null,at:Date.now()});save();closeModal();iaModal(i);toast('Link added');};
     const aia=$('#i_assignia');if(aia)aia.onclick=()=>{persistIA();assignStudentTask(i,'IA');closeModal();iaModal(i);};
     const aee=$('#i_assignee');if(aee)aee.onclick=()=>{persistIA();assignStudentTask(i,'EE');closeModal();iaModal(i);};
     const asb=$('#i_assess');if(asb)asb.onclick=()=>{persistIA();assessIA(i);};
     const rab=$('#i_reassess');if(rab)rab.onclick=()=>{persistIA();assessIA(i);};
+    const adb=$('#i_assessdel');if(adb)adb.onclick=()=>{if(!confirm('Remove the AI assessment for '+i.student+'? Your own marks and notes stay.'))return;persistIA();delete i.assess;save();closeModal();iaModal(i);toast('AI assessment removed');};
     const afb=$('#i_applyfb');if(afb)afb.onclick=()=>{if(i.assess&&i.assess.feedback){$('#i_fb').value=i.assess.feedback;toast('Copied — edit as needed, then Save');}};
     const flg=$('#i_flag');if(flg)flg.onchange=()=>{i.flagged=flg.checked;save();refreshBadges();};
   }
