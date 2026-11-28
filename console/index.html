@@ -602,7 +602,13 @@ let state=store.years[store.activeYear];
 let view=store.view||'dashboard';
 function yearList(){return Object.keys(store.years).sort((a,b)=>parseInt(a)-parseInt(b));}
 function syncTeacherNames(){if(state.staff&&state.staff.length)state.settings.teachers=state.staff.map(s=>s.name);}
-function save(){syncTeacherNames();store.years[store.activeYear]=state;store.view=view;localStorage.setItem(MKEY,JSON.stringify(store));refreshBadges();}
+// If the browser's storage is full, say so instead of failing silently (the change stays on screen until the page is reloaded).
+let saveWarnAt=0;
+function save(){syncTeacherNames();store.years[store.activeYear]=state;store.view=view;
+  try{localStorage.setItem(MKEY,JSON.stringify(store));}
+  catch(err){console.error('Save failed',err);if(Date.now()-saveWarnAt>8000){saveWarnAt=Date.now();const kb=Math.round(JSON.stringify(store).length/1024);
+    alert('Your last change could not be saved: this browser\'s storage for the console is full (about '+kb+' KB of data).\n\nWhat to do:\n1. Click Backup / Export now to keep a copy.\n2. Empty the Trash, and delete old file thumbnails or tasks you no longer need.\n3. Then make the change again.\n\nUploaded files (essays, reports, minutes) are kept separately and are not affected.');}}
+  try{refreshBadges();}catch(err){console.error(err);}}
 function switchYear(y){if(!store.years[y]||y===store.activeYear)return;store.activeYear=y;state=store.years[y];save();render();highlightNav();populateYears();toast('Switched to '+y);}
 function suggestNextYear(){let max=0;yearList().forEach(y=>{const m=y.match(/(\d{4})\D+(\d{2,4})/);if(m){let e=+m[2];if(e<100)e=2000+e;if(e>max)max=e;}});if(!max){const c=curAcademicYear();return c;}return `${max}–${String(max+1).slice(-2)}`;}
 function addYear(label,carryStaff){
@@ -4080,10 +4086,12 @@ async function eeAutoRead(file){
   else{const first=head.split('\n').map(s=>s.trim()).filter(s=>s.length>12&&!/extended essay|research question|word count|subject|session|candidate|page/i.test(s))[0];if(first)out.title=first.slice(0,200);}
   return out;
 }
-// Guess the student from a file name such as "Aarav Shah EE final.pdf".
-function eeGuessStudent(fname){const n=(fname||'').toLowerCase().replace(/[_\-.]+/g,' ');let best=null,score=0;
-  state.ias.forEach(i=>{const parts=(i.student||'').toLowerCase().split(/\s+/).filter(p=>p.length>2);const hit=parts.filter(p=>n.includes(p)).length;const sidHit=i.sid&&n.includes(i.sid.toLowerCase())?3:0;if(hit+sidHit>score){score=hit+sidHit;best=i;}});
-  return score?best:null;}
+// Guess the student from a file name such as "Aarav Shah EE final.pdf". Needs the whole name (or the student code) and a single clear winner.
+function eeGuessStudent(fname){const n=' '+(fname||'').toLowerCase().replace(/[_\-.,()]+/g,' ').replace(/\s+/g,' ')+' ';const scored=[];
+  state.ias.filter(eeStuOK).forEach(i=>{const parts=(i.student||'').toLowerCase().split(/\s+/).filter(p=>p.length>1);if(!parts.length)return;
+    const hit=parts.filter(p=>n.includes(' '+p+' ')).length;const sid=i.sid&&n.includes(' '+i.sid.toLowerCase()+' ');
+    const s=sid?100:(hit===parts.length?10+hit:0);if(s)scored.push([s,i]);});
+  scored.sort((a,b)=>b[0]-a[0]);if(!scored.length||(scored[1]&&scored[1][0]===scored[0][0]))return null;return scored[0][1];}
 
 /* ----- List page: essays / IAs, shared files, guide (EE and IA use the same code; K holds what differs) ----- */
 function eePill(st){return `<span class="tag" style="background:${st.bg};color:${st.col};font-weight:700">${esc(st.label)}</span>`;}
@@ -4107,13 +4115,16 @@ function eeFiltered(){
 }
 // IA view: every Grade 11/12 student, joined to their latest IA (if any).
 function iaStudentRows(){
-  let st=state.ias.filter(eeStuOK);
+  // Grade 11–12 students, plus anyone else who already has an IA (so a saved IA never drops out of the list).
+  let st=state.ias.filter(i=>eeStuOK(i)||eesOf(i).length);
   if(eeGradeF!=='all')st=st.filter(i=>i.grade===eeGradeF);
   if(eeBlockF!=='all')st=st.filter(i=>(i.block||'')===eeBlockF);
   if(eeSupF!=='all')st=st.filter(i=>{const l=eesOf(i);const e=l[l.length-1];return ((e&&e.supervisor)||i.supervisor||'')===eeSupF;});
   if(eeHLF!=='all')st=st.filter(i=>(i.hl||'')===eeHLF);
   const q=(searchQ||'').toLowerCase();if(q)st=st.filter(i=>JSON.stringify([i.student,i.sid,i.block,i.topic]).toLowerCase().includes(q));
   let rows=st.map(i=>{const l=eesOf(i).slice().sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));return {i,e:l[l.length-1]||null,n:l.length};});
+  // IAs whose student record is missing (e.g. the student was deleted or moved year).
+  if(eeGradeF==='all'&&eeBlockF==='all'&&eeHLF==='all')akColl().filter(e=>!eeStudent(e)&&(eeSupF==='all'||(e.supervisor||'')===eeSupF)).forEach(e=>rows.push({i:{id:e.studentId||'',student:(e.student||'Unlinked student')+' (not in Students)',grade:'',block:'',hl:''},e,n:1}));
   if(eeFilter==='none')rows=rows.filter(r=>!r.e);
   else if(eeFilter==='flag')rows=rows.filter(r=>r.e&&modFlags(r.e).length);
   else if(eeFilter!=='all')rows=rows.filter(r=>r.e&&eeStatus(r.e).k===eeFilter);
@@ -4529,7 +4540,7 @@ function eeNewModal(preFiles,studentId){
   const readInfo=async f=>{$('#een_read').textContent='Reading the title page…';const info=await eeAutoRead(f);
     if(info.rq&&!$('#een_rq').value)$('#een_rq').value=info.rq;if(info.title&&!$('#een_title').value)$('#een_title').value=info.title;if(info.wc&&!$('#een_wc').value)$('#een_wc').value=info.wc;
     $('#een_read').textContent=(info.rq||info.wc||info.title)?'Filled what I could read from the file. Check it.':'';};
-  $('#een_file').onchange=ev=>{const f=ev.target.files[0];if(!f)return;files=[f];$('#een_fname').textContent=f.name;if(!stu.value){const g=eeGuessStudent(f.name);if(g){stu.value=g.id;stu.onchange();}}readInfo(f);};
+  $('#een_file').onchange=ev=>{const f=ev.target.files[0];if(!f)return;files=[f];$('#een_fname').textContent=f.name;if(!stu.value){const g=eeGuessStudent(f.name);if(g){stu.value=g.id;stu.onchange();toast('Student matched from the file name: '+g.student+'. Check it is right.');}}readInfo(f);};
   $('#een_rpf').onchange=ev=>{rpf=ev.target.files[0]||null;$('#een_rname').textContent=rpf?rpf.name:'No '+K.second[1]+' yet';};
   if(files[0])readInfo(files[0]);
   const save2=async open=>{
@@ -4537,11 +4548,22 @@ function eeNewModal(preFiles,studentId){
     if(sid==='__new'){const nm=$('#een_newname').value.trim();if(!nm){toast('Type the new student\'s name');return;}
       const ni={id:uid(),student:nm,sid:'',block:'',grade:'Grade 12',hl:'',supervisor:$('#een_sup').value||'Atul Soral',topic:'',rq:'',stage:'Proposal',due:null,notes:'',ee:ee,eeSupervisor:$('#een_sup').value,eeStage:'Draft',eeTopic:'',files:[],fileName:'',fileThumb:null,review:{},aiChecked:false,createdAt:Date.now()};state.ias.push(ni);sid=ni.id;}
     if(!sid){toast('Choose the student');return;}
-    const e=eeNorm({id:uid(),studentId:sid,student:(state.ias.find(x=>x.id===sid)||{}).student||'',code:$('#een_code').value.trim(),supervisor:$('#een_sup').value,title:$('#een_title').value.trim(),rq:$('#een_rq').value.trim(),pathway:$('#een_path').value,subject2:$('#een_s2').value.trim(),wc:+$('#een_wc').value||'',dates:{final:$('#een_due').value||''},marker:'Atul Soral',createdAt:Date.now(),updatedAt:Date.now()});
-    akColl().push(e);closeModal();
-    if(files[0])await eeAddFiles(e,[files[0]],'essay');if(rpf)await eeAddFiles(e,[rpf],K.second[0]);
-    eeTouch(e);if(open){eeOpenId=e.id;eeTab='check';eeDoc='ee';eePage=1;}
-    if(view!==K.key){view=K.key;highlightNav();}render();toast(K.short+' saved · filed in '+eeName(e)+'\'s folder');};
+    const me=K;let e=null;
+    try{
+      e=eeNorm({id:uid(),studentId:sid,student:(state.ias.find(x=>x.id===sid)||{}).student||'',code:$('#een_code').value.trim(),supervisor:$('#een_sup').value,title:$('#een_title').value.trim(),rq:$('#een_rq').value.trim(),pathway:$('#een_path').value,subject2:$('#een_s2').value.trim(),wc:+$('#een_wc').value||'',dates:{final:$('#een_due').value||''},marker:'Atul Soral',createdAt:Date.now(),updatedAt:Date.now()});
+      const btns=[$('#een_save'),$('#een_go')];btns.forEach(b=>{if(b){b.disabled=true;}});if($('#een_go'))$('#een_go').textContent='Saving…';
+      akUse(me.key);akColl().push(e);save();
+      if(files[0])await eeAddFiles(e,[files[0]],'essay');if(rpf)await eeAddFiles(e,[rpf],me.second[0]);
+      akUse(me.key);eeTouch(e);
+    }catch(err){console.error('New '+me.short+' failed',err);toast('Something went wrong while saving: '+(err&&err.message||err)+'. The '+me.short+' may be saved without its file — check the list.');}
+    closeModal();akUse(me.key);
+    // Clear list filters so the new record is visible, then open it.
+    eeFilter='all';eeSupF='all';eeGradeF='all';eeBlockF='all';eeHLF='all';eeSection='essays';searchQ='';const gs=$('#globalSearch');if(gs)gs.value='';
+    if(e&&open){eeOpenId=e.id;eeTab='check';eeDoc='ee';eePage=1;eeViewFid=null;eePane='check';}
+    if(view!==me.key){view=me.key;state.view=me.key;highlightNav();}
+    render();
+    if(e){const i=eeStudent(e);toast(me.short+' saved for '+eeName(e)+(i&&i.grade?' ('+i.grade+')':'')+(i&&me.dpOnly&&!isDP(i.grade)?' — not in Grade 11/12, but listed because it has an IA':''));}
+  };
   $('#een_save').onclick=()=>save2(false);$('#een_go').onclick=()=>save2(true);
 }
 function eeEditModal(e){
