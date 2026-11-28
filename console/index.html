@@ -503,6 +503,13 @@
   .anstrand{margin-top:8px;border-top:1px dashed var(--line);padding-top:4px}.anstr-i{font-size:12.5px;padding:3px 0}
   .ansafe{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
   .anbankc{padding:10px 14px;margin-bottom:8px}.anbankc summary{cursor:pointer}
+  .anbp{position:fixed;right:16px;top:90px;z-index:8990;width:350px;max-width:calc(100vw - 16px);max-height:70vh;display:flex;flex-direction:column;padding:0;box-shadow:0 14px 36px rgba(30,40,60,.28);overflow:hidden}
+  .anbp-h{display:flex;align-items:center;gap:6px;padding:7px 10px;background:var(--surface-2);border-bottom:1px solid var(--line);cursor:move;user-select:none;font-size:13px}
+  .anbp-h .x{border:0;background:none;font-size:17px;line-height:1;cursor:pointer;color:var(--ink-mute);padding:2px 6px;border-radius:6px}.anbp-h .x:hover{background:var(--line)}
+  .anbp-c{padding:8px 10px 12px;overflow-y:auto;flex:1}
+  .anbp.min{max-height:none}.anbp.min .anbp-c{display:none}
+  .anbp .wk-toggle .wk{font-size:11.5px;padding:4px 8px}
+  .anbp .anchip{font-size:12px}.anbp-pair{margin:6px 0}.anbp-pair .mini{margin-bottom:2px}
   @media(max-width:760px){.ansafe{grid-template-columns:repeat(2,minmax(0,1fr))}.andoc{padding:24px 20px}}
 </style>
 </head>
@@ -967,6 +974,7 @@ function render(){
     document.body.classList.toggle('ee-focus',!searchQ&&(view==='ee'||view==='ia')&&!!eeOpenId&&eeTab==='check'&&eeView.focus);
     bind();
     if(!searchQ&&(view==='ee'||view==='ia'))bindEE();
+    try{anBankPopSync();}catch(x){}
     document.querySelectorAll('[data-eesearch]').forEach(r=>r.onclick=()=>{const [k,id]=r.dataset.eesearch.split('|');searchQ='';const g=$('#globalSearch');if(g)g.value='';go(k);eeOpenId=id;eeTab='check';render();});
   }catch(err){
     el.innerHTML='<div class="empty"><div class="big">This view hit a snag.</div><div class="mini">'+esc(String(err&&err.message||err))+'</div></div>';
@@ -4278,6 +4286,7 @@ function renderEEWork(e){
         <select id="ee_zoom" title="Zoom" style="padding:4px 6px;border:1px solid var(--line-strong);border-radius:7px;font-size:12px">${EE_ZOOMS.map(([k,l])=>`<option value="${k}" ${eeView.zoom===k?'selected':''}>${l}</option>`).join('')}</select>
         <div class="wk-toggle" title="Reader: select text to comment · Chrome viewer: search and print"><button class="wk ${eeView.reader!==false?'on':''}" data-eereader="1">✎ Annotate</button><button class="wk ${eeView.reader===false?'on':''}" data-eereader="0">Chrome viewer</button></div>
         <button class="btn sm ${anAreaMode?'primary':''}" data-anarea title="Drag a box over a graph, table or image to comment on it" ${eeView.reader===false?'disabled':''}>▭ Box</button>
+        <button class="btn sm ${eeView.bank?'primary':''}" data-anbankpop title="Open the comment bank beside the essay">📚 Bank</button>
         <span style="margin-left:auto;display:flex;gap:5px;align-items:center">
         <label class="btn sm" for="ee_upcur" style="cursor:pointer" title="Upload ${eeDoc==='rpf'?K.second[1]:K.work} (any format)">⬆</label><input type="file" id="ee_upcur" style="position:absolute;width:1px;height:1px;opacity:0">
         <button class="btn sm" data-anpaste title="Paste text (e.g. from Google Docs) to comment on">📋</button>
@@ -5100,7 +5109,7 @@ function anCompose(anchor,kind,edit){
     d.querySelector('#anc_warn').innerHTML=w.map(x=>`<div class="hintx">⚠ ${esc(x)}</div>`).join('');};
   const help=()=>{d.querySelector('#anc_help').innerHTML=anWordingHTML(ss.value,'data-anins');d.querySelector('#anc_safef').style.display=k==='student'?'':'none';};
   help();warn();ta.focus();
-  ss.onchange=help;ta.oninput=warn;
+  ss.onchange=()=>{help();if(eeView.bank&&ss.value){eeView.bankStrand=ss.value;eeViewSave();anBankPop(true);}};ta.oninput=warn;
   d.onclick=ev=>{const t=ev.target;
     const kb=t.closest('[data-ankind]');if(kb){k=kb.dataset.ankind;d.querySelectorAll('[data-ankind]').forEach(b=>b.classList.toggle('on',b===kb));help();warn();return;}
     const ins=t.closest('[data-anins]');if(ins){const q=ins.dataset.anins;ta.value=(ta.value.trim()?ta.value.replace(/\s*$/,' '):'')+q;ta.focus();warn();const b=anMyBank().find(x=>x.text===q);if(b){b.used=(b.used||0)+1;}return;}
@@ -5116,9 +5125,66 @@ function anCompose(anchor,kind,edit){
 }
 function anAfterChange(e){anPaint();const l=$('#an_list');if(l)l.innerHTML=anListHTML(e);const pt=$('#an_ptabs');if(pt)pt.outerHTML=anPaneTabs(e);anBindPaneTabs();if(typeof eeRefreshCk==='function')eeRefreshCk(e);}
 /* ----- Comments pane beside the reader ----- */
-function anPaneTabs(e){const n=anAnns(e).length;return `<div class="wk-toggle anptabs" id="an_ptabs"><button type="button" class="wk ${eePane!=='notes'?'on':''}" data-eepane="check">✓ Checklist</button><button type="button" class="wk ${eePane==='notes'?'on':''}" data-eepane="notes">💬 Comments (${n})</button></div>`;}
+function anPaneTabs(e){const n=anAnns(e).length;return `<div class="wk-toggle anptabs" id="an_ptabs"><button type="button" class="wk ${eePane!=='notes'?'on':''}" data-eepane="check">✓ Checklist</button><button type="button" class="wk ${eePane==='notes'?'on':''}" data-eepane="notes">💬 Comments (${n})</button><button type="button" class="wk ${eeView.bank?'on':''}" data-anbankpop title="Open the comment bank in a small box beside the essay">📚 Bank</button></div>`;}
 function anShowPane(){const ck=$('#ee_ck'),l=$('#an_list');if(ck)ck.style.display=eePane==='notes'?'none':'';if(l)l.style.display=eePane==='notes'?'':'none';document.querySelectorAll('[data-eepane]').forEach(b=>b.classList.toggle('on',b.dataset.eepane===eePane));}
-function anBindPaneTabs(){document.querySelectorAll('[data-eepane]').forEach(b=>b.onclick=()=>{eePane=b.dataset.eepane;anShowPane();});}
+function anBindPaneTabs(){document.querySelectorAll('[data-eepane]').forEach(b=>b.onclick=()=>{eePane=b.dataset.eepane;anShowPane();});
+  document.querySelectorAll('[data-anbankpop]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();anBankPop(!eeView.bank);});}
+// Small comment bank box beside the essay, so wording can be picked without leaving the workspace.
+let anBankLastTa=null;
+document.addEventListener('focusin',ev=>{const t=ev.target;if(t&&(t.tagName==='TEXTAREA'||(t.tagName==='INPUT'&&t.type==='text'))&&!t.closest('#an_bankpop')&&!t.closest('#globalSearch'))anBankLastTa=t;});
+function anBankTarget(){const c=$('#anc_text');if(c)return c;return anBankLastTa&&document.body.contains(anBankLastTa)&&anBankLastTa.offsetParent?anBankLastTa:null;}
+function anBankPopBody(){
+  const sid=eeView.bankStrand||'';const tab=eeView.bankTab||'words';
+  if(tab==='tsm')return `<div class="angrp">Issue → TSM comment</div>${TSM_SAMPLES.map((x,j)=>`<div class="anbp-pair"><div class="mini">${j+1}. ${esc(x[0])}</div><button type="button" class="anchip" data-anpopins="${esc(x[1])}">${esc(x[1])}</button></div>`).join('')}`;
+  if(tab==='rules')return `<div class="angrp">SAFE comment types</div>${SAFE.map(([n,d,c])=>`<div style="border-left:4px solid ${c};padding:3px 8px;margin:4px 0;font-size:12.5px"><b style="color:${c}">${n}</b> · ${esc(d)}</div>`).join('')}
+    <div class="angrp">Supervisors must not</div><ul style="margin:0;padding-left:18px;font-size:12.5px">${TSM_CANNOT.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+  return anWordingHTML(sid,'data-anpopins');
+}
+function anBankPop(open){
+  eeView.bank=!!open;eeViewSave();
+  document.querySelectorAll('[data-anbankpop]').forEach(b=>b.classList.toggle(b.classList.contains('wk')?'on':'primary',eeView.bank));
+  let d=$('#an_bankpop');
+  if(!open){if(d)d.remove();return;}
+  if(!$('#ee_ckwrap'))return;
+  if(!d){d=document.createElement('div');d.id='an_bankpop';d.className='anbp card';document.body.appendChild(d);}
+  const oldC=d.querySelector('.anbp-c'),keepTop=oldC&&eeView.bankTab===d.dataset.tab?oldC.scrollTop:0;
+  const strands=K.crit.map(c=>`<optgroup label="${c.id} · ${esc(c.name)}">${c.strands.map(s=>`<option value="${s.id}" ${eeView.bankStrand===s.id?'selected':''}>${s.id} · ${esc(s.name)}</option>`).join('')}</optgroup>`).join('');
+  const tab=eeView.bankTab||'words';
+  d.classList.toggle('min',!!eeView.bankMin);
+  d.innerHTML=`<div class="anbp-h" title="Drag to move"><b>📚 Comment bank</b><span style="margin-left:auto;display:flex;gap:2px"><button type="button" class="x" data-anbpmin title="${eeView.bankMin?'Expand':'Minimise'}">${eeView.bankMin?'▢':'–'}</button><button type="button" class="x" data-anbpx title="Close">×</button></span></div>
+    <div class="anbp-c"><div class="wk-toggle" style="margin-bottom:6px">${[['words','Wording'],['tsm','TSM examples'],['rules','SAFE & rules']].map(([k,l])=>`<button type="button" class="wk ${tab===k?'on':''}" data-anbptab="${k}">${l}</button>`).join('')}</div>
+    ${tab==='words'?`<select id="anbp_strand" style="width:100%;margin-bottom:6px"><option value="">All strands</option>${strands}</select>`:''}
+    <input type="text" id="anbp_q" placeholder="Search wording…" value="${esc(eeView.bankQ||'')}" style="width:100%;margin-bottom:4px">
+    <div class="mini" id="anbp_hint" style="margin-bottom:4px"></div>
+    <div id="anbp_body">${anBankPopBody()}</div></div>`;
+  const p=eeView.bankPos;if(p){d.style.left=Math.min(Math.max(0,p.x),window.innerWidth-80)+'px';d.style.top=Math.min(Math.max(0,p.y),window.innerHeight-40)+'px';d.style.right='auto';}
+  const hint=()=>{const t=anBankTarget();d.querySelector('#anbp_hint').textContent=t?(t.id==='anc_text'?'Click to add to the comment you are writing.':'Click to add to the box you were typing in.'):'Click to copy. Select text in the essay to write a comment.';};
+  const filt=()=>{const q=(d.querySelector('#anbp_q').value||'').toLowerCase().trim();eeView.bankQ=q;
+    d.querySelectorAll('#anbp_body .anchip').forEach(c=>{const hit=!q||c.textContent.toLowerCase().includes(q);(c.closest('.anbp-pair')||c).style.display=hit?'':'none';});
+    d.querySelectorAll('#anbp_body .angrp').forEach(g=>{const ch=g.nextElementSibling;if(ch&&ch.classList.contains('anchips'))g.style.display=[...ch.children].some(c=>c.style.display!=='none')?'':'none';});};
+  hint();filt();d.dataset.tab=eeView.bankTab||'';const nc=d.querySelector('.anbp-c');if(nc&&keepTop)nc.scrollTop=keepTop;
+  const ss=d.querySelector('#anbp_strand');if(ss)ss.onchange=()=>{eeView.bankStrand=ss.value;eeViewSave();d.querySelector('#anbp_body').innerHTML=anBankPopBody();filt();};
+  d.querySelector('#anbp_q').oninput=filt;
+  d.onmouseenter=hint;
+  // Keep the cursor in the comment box while a chip is clicked.
+  d.onmousedown=ev=>{if(ev.target.closest('.anchip'))ev.preventDefault();};
+  d.onclick=async ev=>{const t=ev.target;
+    if(t.closest('[data-anbpx]')){anBankPop(false);return;}
+    if(t.closest('[data-anbpmin]')){eeView.bankMin=!eeView.bankMin;eeViewSave();anBankPop(true);return;}
+    const tb=t.closest('[data-anbptab]');if(tb){eeView.bankTab=tb.dataset.anbptab;eeViewSave();anBankPop(true);return;}
+    const c=t.closest('[data-anpopins]');if(!c)return;const q=c.dataset.anpopins;const ta=anBankTarget();
+    const m=anMyBank().find(x=>x.text===q);if(m){m.used=(m.used||0)+1;}
+    if(ta){const s=ta.selectionStart??ta.value.length,e2=ta.selectionEnd??s;const before=ta.value.slice(0,s),after=ta.value.slice(e2);const pre=before&&!/\s$/.test(before)?' ':'';
+      ta.value=before+pre+q+after;const pos=(before+pre+q).length;ta.focus();try{ta.setSelectionRange(pos,pos);}catch(x){}ta.dispatchEvent(new Event('input',{bubbles:true}));toast('Added');}
+    else{try{await navigator.clipboard.writeText(q);toast('Copied');}catch(x){toast('Copy blocked — select the text instead');}}};
+  // Drag by the header.
+  const h=d.querySelector('.anbp-h');h.onmousedown=ev=>{if(ev.target.closest('button'))return;ev.preventDefault();const r=d.getBoundingClientRect(),ox=ev.clientX-r.left,oy=ev.clientY-r.top;
+    const mv=m=>{d.style.left=Math.min(Math.max(0,m.clientX-ox),window.innerWidth-80)+'px';d.style.top=Math.min(Math.max(0,m.clientY-oy),window.innerHeight-40)+'px';d.style.right='auto';};
+    const up=()=>{document.removeEventListener('mousemove',mv);document.removeEventListener('mouseup',up);const rr=d.getBoundingClientRect();eeView.bankPos={x:rr.left,y:rr.top};eeViewSave();};
+    document.addEventListener('mousemove',mv);document.addEventListener('mouseup',up);};
+  h.ondblclick=()=>{delete eeView.bankPos;eeViewSave();d.style.left='';d.style.top='';d.style.right='';};
+}
+function anBankPopSync(){const inWs=!searchQ&&(view==='ee'||view==='ia')&&!!$('#ee_ckwrap');const d=$('#an_bankpop');if(!inWs){if(d)d.remove();return;}if(eeView.bank)anBankPop(true);}
 function anItemHTML(a,num,e){const s=a.strand?anStrandName(a.strand):'';
   return `<div class="anitem an-${a.kind} ${a.done?'an-done':''} ${anSel===a.id?'an-on':''}" data-anitem="${a.id}">
     <div class="anitem-h"><span class="annum">${num||'•'}</span><span class="tag ${a.kind==='student'?'cat':'type'}">${a.kind==='student'?'💬 Student':'🔒 Private'}</span>${a.safe&&a.kind==='student'?`<span class="tag subj">${esc(a.safe)}</span>`:''}${s?`<span class="tag subj">${esc(s)}</span>`:''}<span class="mini">p.${a.page||1}</span>
