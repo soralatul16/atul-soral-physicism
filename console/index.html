@@ -567,6 +567,7 @@
     <button class="nav-btn" data-view="meetings"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="3"/><path d="M21 15.5V13a2 2 0 0 0-1.5-1.94M16 3.1a2 2 0 0 1 0 3.8"/></svg>Meetings<span class="nav-badge" id="nb-meet">0</span></button>
     <button class="nav-btn" data-view="documents"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>Documents</button>    <div class="spacer"></div>
     <div class="nav-group-label">Data</div>
+    <button class="nav-btn" data-act="drive" data-abk><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.5 19a4.5 4.5 0 1 0-1.4-8.8A6 6 0 0 0 4.6 12.5 3.5 3.5 0 0 0 6.5 19z"/></svg>Drive backup</button>
     <button class="nav-btn" data-act="export"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>Backup / Export</button>
     <button class="nav-btn" data-act="import"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg>Restore / Import</button>
     <button class="nav-btn" data-act="sample"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/></svg>Load sample data</button>
@@ -5394,6 +5395,7 @@ document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{
   if(a==='export')exportData();
   else if(a==='import')importData();
   else if(a==='aisetup'){aiSettingsModal();closeMobileNav();}
+  else if(a==='drive'){closeMobileNav();}
   else if(a==='sample'){state.tasks=[];state.corrections=[];state.docs=[];state.ias=[];state.staff=[];seedData();render();toast('Fresh sample data loaded into '+store.activeYear);closeMobileNav();}
   else if(a==='clear'){if(confirm('Clear ALL data for '+store.activeYear+'? Other years are untouched. Export a backup first — this cannot be undone.')){const fresh=blankYear();store.years[store.activeYear]=fresh;state=fresh;save();render();toast('Cleared '+store.activeYear);}closeMobileNav();}
 });
@@ -5427,47 +5429,124 @@ async function restoreFiles(list){
   let n=0;for(const f of (list||[])){try{const blob=await (await fetch(f.data)).blob();await filePut({id:f.id,name:f.name,type:f.type,size:f.size,addedAt:f.addedAt,meetingId:f.meetingId,eeId:f.eeId||null,eeDocId:f.eeDocId||null,blob:blob});n++;}catch(e){}}
   return n;
 }
-/* ----- Auto-save status (EE and IA pages) and optional auto-backup to a file on this computer ----- */
-const ABK_ON='asp_abk_on';
-let abkHandle=null,abkState='off',abkTimer=null,abkLast=0,abkBusy=false,abkAgain=false; // off · on · paused · error
-const abkSupported=()=>typeof window.showSaveFilePicker==='function';
+/* ----- Auto-save status, and backup to a folder (e.g. one that Google Drive for desktop keeps in Drive) ----- */
+// The console writes into the folder you choose: "Console data.json" after each change, every uploaded file once
+// (sorted into EE / IA / Meetings folders by student), a "Files index.json" so a restore knows where each file belongs,
+// and one dated copy of the data per day in "History". Nothing in the folder is ever deleted by the console.
+const ABK_ON='asp_abk_dir_on';
+let abkDir=null,abkState='off',abkTimer=null,abkLast=0,abkBusy=false,abkAgain=false,abkFiles=0,abkMsg=''; // off · on · paused · error
+const abkSupported=()=>typeof window.showDirectoryPicker==='function';
 const abkTime=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
 function abkDB(){return new Promise((res,rej)=>{try{const r=indexedDB.open('asp_abk',1);r.onupgradeneeded=()=>r.result.createObjectStore('h');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}catch(x){rej(x);}});}
-async function abkStore(h){const db=await abkDB();await new Promise((res,rej)=>{const t=db.transaction('h','readwrite');if(h)t.objectStore('h').put(h,'file');else t.objectStore('h').delete('file');t.oncomplete=res;t.onerror=()=>rej(t.error);});}
-async function abkLoad(){const db=await abkDB();return new Promise(res=>{const t=db.transaction('h','readonly');const q=t.objectStore('h').get('file');q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null);});}
+async function abkPut(k,v){const db=await abkDB();await new Promise((res,rej)=>{const t=db.transaction('h','readwrite');if(v==null)t.objectStore('h').delete(k);else t.objectStore('h').put(v,k);t.oncomplete=res;t.onerror=()=>rej(t.error);});}
+async function abkGet(k){const db=await abkDB();return new Promise(res=>{const t=db.transaction('h','readonly');const q=t.objectStore('h').get(k);q.onsuccess=()=>res(q.result==null?null:q.result);q.onerror=()=>res(null);});}
+const abkSafe=s=>String(s||'').replace(/[\/\\:*?"<>|\u0000-\u001f]+/g,'-').replace(/\s+/g,' ').trim().slice(0,90)||'Untitled';
+// Where a stored file goes inside the backup folder.
+function abkPathFor(r){
+  for(const [yr,Y] of Object.entries(store.years||{})){
+    if(r.eeId){for(const [coll,lab] of [['ees','EE'],['iachecks','IA']]){const e=(Y[coll]||[]).find(x=>x.id===r.eeId);if(e)return [lab,abkSafe(yr),abkSafe(e.student||'Unknown student')];}}
+    if(r.eeDocId){for(const [coll,lab] of [['eeDocs','EE'],['iaDocs','IA']]){if((Y[coll]||[]).some(x=>x.id===r.eeDocId))return [lab,abkSafe(yr),'Resources'];}}
+    if(r.meetingId){const m=(Y.meetings||[]).find(x=>x.id===r.meetingId);if(m)return ['Meetings',abkSafe(yr),abkSafe((m.date||'')+' '+(m.title||'Meeting'))];}
+  }
+  return ['Other files'];
+}
+async function abkSubdir(parts,create){let d=abkDir;for(const p of parts)d=await d.getDirectoryHandle(p,{create:!!create});return d;}
+async function abkWriteFile(dir,name,data){const fh=await dir.getFileHandle(name,{create:true});const w=await fh.createWritable();await w.write(data);await w.close();}
 async function abkInit(){
+  try{await abkPut('file',null);}catch(x){} // the earlier single-file backup is no longer used
   if(localStorage.getItem(ABK_ON)!=='1'||!abkSupported())return;
-  try{abkHandle=await abkLoad();}catch(x){abkHandle=null;}
-  if(!abkHandle){localStorage.removeItem(ABK_ON);return;}
-  // After a reload the browser asks again before the page may write to the file.
-  let p='prompt';try{p=await abkHandle.queryPermission({mode:'readwrite'});}catch(x){}
+  try{abkDir=await abkGet('dir');}catch(x){abkDir=null;}
+  if(!abkDir){localStorage.removeItem(ABK_ON);return;}
+  try{abkFiles=Object.keys((await abkGet('synced'))||{}).length;}catch(x){}
+  // After a reload the browser asks again before the page may write to the folder.
+  let p='prompt';try{p=await abkDir.queryPermission({mode:'readwrite'});}catch(x){}
   abkState=p==='granted'?'on':'paused';eeSaveChipUpdate();
+  if(abkState==='on')abkSchedule(1500);else toast('Drive backup is paused. Click “Drive backup” in the menu (or the ⏸ button) to resume.');
 }
 async function abkWrite(){
-  if(!abkHandle||abkState!=='on')return;if(abkBusy){abkAgain=true;return;}abkBusy=true;
-  try{const {json}=await backupJSON();const w=await abkHandle.createWritable();await w.write(json);await w.close();abkLast=Date.now();}
-  catch(x){console.error('Auto-backup failed',x);abkState=(x&&x.name==='NotAllowedError')?'paused':'error';}
-  abkBusy=false;eeSaveChipUpdate();if(abkAgain){abkAgain=false;abkSchedule();}
+  if(!abkDir||abkState!=='on')return;if(abkBusy){abkAgain=true;return;}abkBusy=true;abkMsg='';
+  try{
+    await abkWriteFile(abkDir,'Console data.json',JSON.stringify(store));
+    const day=todayISO();if(localStorage.getItem('asp_abk_day')!==day){await abkWriteFile(await abkSubdir(['History'],true),'Console data '+day+'.json',JSON.stringify(store));try{localStorage.setItem('asp_abk_day',day);}catch(x){}}
+    // Files: each one is written once.
+    const synced=(await abkGet('synced'))||{};const used=new Set(Object.values(synced).map(x=>x.path));let added=0;
+    const all=await fileAll();
+    for(const r of (all||[])){if(!r||!r.blob||synced[r.id])continue;
+      const parts=abkPathFor(r);let nm=abkSafe(r.name||'file'),k=2;const dot=nm.lastIndexOf('.');const base=dot>0?nm.slice(0,dot):nm,ext=dot>0?nm.slice(dot):'';
+      while(used.has(parts.concat(nm).join('/')))nm=base+' ('+(k++)+')'+ext;
+      await abkWriteFile(await abkSubdir(parts,true),nm,r.blob);
+      const path=parts.concat(nm).join('/');used.add(path);
+      synced[r.id]={path,name:r.name,type:r.type,size:r.size,addedAt:r.addedAt,meetingId:r.meetingId||null,eeId:r.eeId||null,eeDocId:r.eeDocId||null};added++;
+      if(added%10===0)await abkPut('synced',synced);}
+    if(added||!abkFiles){await abkPut('synced',synced);await abkWriteFile(abkDir,'Files index.json',JSON.stringify(synced,null,1));}
+    abkFiles=Object.keys(synced).length;abkLast=Date.now();
+  }catch(x){console.error('Drive backup failed',x);abkState=(x&&x.name==='NotAllowedError')?'paused':'error';abkMsg=(x&&x.message)||String(x);}
+  abkBusy=false;eeSaveChipUpdate();abkModalRefresh();if(abkAgain){abkAgain=false;abkSchedule();}
 }
-function abkSchedule(){if(abkState!=='on')return;clearTimeout(abkTimer);abkTimer=setTimeout(abkWrite,8000);}
+function abkSchedule(ms){if(abkState!=='on')return;clearTimeout(abkTimer);abkTimer=setTimeout(abkWrite,ms||8000);}
 async function abkTurnOn(){
-  if(!abkSupported()){alert('This browser can\'t save to a file automatically.\n\nYour work is still saved in this browser as you go. To keep a copy on your computer, use Backup / Export in the side menu.');return;}
-  try{abkHandle=await window.showSaveFilePicker({suggestedName:'asp-coordinator-autobackup.json',types:[{description:'Coordinator console backup',accept:{'application/json':['.json']}}]});}
-  catch(x){if(!x||x.name!=='AbortError')toast('Could not set up the backup file: '+((x&&x.message)||x));return;}
-  try{await abkStore(abkHandle);}catch(x){}
-  localStorage.setItem(ABK_ON,'1');abkState='on';await abkWrite();
-  if(abkState==='on')toast('Auto-backup is on. '+abkHandle.name+' is updated a few seconds after each change.');
+  if(!abkSupported()){alert('This browser can\'t save into a folder.\n\nOpen the console in Dia or Google Chrome on your Mac to use Drive backup. Until then, use Backup / Export.');return;}
+  let d;try{d=await window.showDirectoryPicker({id:'asp-drive-backup',mode:'readwrite',startIn:'documents'});}
+  catch(x){if(!x||x.name!=='AbortError')alert('That folder can\'t be used: '+((x&&x.message)||x)+'\n\nPick (or make) a normal folder such as Documents → Coordinator Console Backup.');return;}
+  let prev=false;try{prev=abkDir?await abkDir.isSameEntry(d):false;}catch(x){}
+  abkDir=d;if(!prev){try{await abkPut('synced',{});}catch(x){}abkFiles=0;}
+  try{await abkPut('dir',d);}catch(x){}
+  localStorage.setItem(ABK_ON,'1');abkState='on';toast('Backing up to “'+d.name+'”… the first backup copies every file, so it can take a minute.');
+  await abkWrite();if(abkState==='on')toast('Drive backup is on: '+abkFiles+' file'+(abkFiles!==1?'s':'')+' in “'+d.name+'”.');
 }
 async function abkResume(){
-  if(!abkHandle)return abkTurnOn();
-  try{const p=await abkHandle.requestPermission({mode:'readwrite'});if(p==='granted'){abkState='on';await abkWrite();if(abkState==='on')toast('Auto-backup resumed');}else toast('Auto-backup is still paused');}
-  catch(x){toast('Could not resume: '+((x&&x.message)||x));}eeSaveChipUpdate();
+  if(!abkDir)return abkTurnOn();
+  try{const p=await abkDir.requestPermission({mode:'readwrite'});if(p==='granted'){abkState='on';await abkWrite();if(abkState==='on')toast('Drive backup resumed');}else toast('Drive backup is still paused');}
+  catch(x){toast('Could not resume: '+((x&&x.message)||x));}eeSaveChipUpdate();abkModalRefresh();
 }
-async function abkTurnOff(){abkState='off';abkHandle=null;clearTimeout(abkTimer);localStorage.removeItem(ABK_ON);try{await abkStore(null);}catch(x){}eeSaveChipUpdate();toast('Auto-backup is off. The backup file stays on your computer.');}
+async function abkTurnOff(){abkState='off';abkDir=null;clearTimeout(abkTimer);localStorage.removeItem(ABK_ON);try{await abkPut('dir',null);await abkPut('synced',null);}catch(x){}eeSaveChipUpdate();abkModalRefresh();toast('Drive backup is off. The folder and its files stay where they are.');}
+// Restore everything (data and files) from a backup folder, e.g. on a new computer.
+async function abkRestore(){
+  if(!abkSupported()){alert('Open the console in Dia or Google Chrome on your Mac to restore from a folder.');return;}
+  let d;try{d=await window.showDirectoryPicker({id:'asp-drive-backup',mode:'read'});}catch(x){if(!x||x.name!=='AbortError')toast('Could not open that folder');return;}
+  let data,index={};
+  try{data=JSON.parse(await (await (await d.getFileHandle('Console data.json')).getFile()).text());}catch(x){alert('There is no “Console data.json” in “'+d.name+'”. Choose the folder the console backs up to.');return;}
+  if(!data||!data.years||!data.activeYear){alert('“Console data.json” in that folder could not be read.');return;}
+  try{index=JSON.parse(await (await (await d.getFileHandle('Files index.json')).getFile()).text());}catch(x){}
+  const nf=Object.keys(index).length;
+  if(!confirm('Replace everything in the console on this computer with the backup in “'+d.name+'”?\n\n'+Object.keys(data.years).length+' year(s) of data and '+nf+' file(s). Data on this computer that isn\'t in the backup will be lost.'))return;
+  toast('Restoring… '+nf+' file'+(nf!==1?'s':''));let ok=0,miss=0;
+  for(const [id,m] of Object.entries(index)){try{let h=d;const parts=m.path.split('/');for(const p of parts.slice(0,-1))h=await h.getDirectoryHandle(p);const file=await (await h.getFileHandle(parts[parts.length-1])).getFile();
+      await filePut({id,name:m.name||file.name,type:m.type||file.type,size:m.size||file.size,addedAt:m.addedAt||Date.now(),meetingId:m.meetingId||undefined,eeId:m.eeId||null,eeDocId:m.eeDocId||null,blob:file});ok++;}catch(x){miss++;}}
+  Object.values(data.years).forEach(normYear);data.view='dashboard';if(!data.trash)data.trash=[];store=data;state=store.years[store.activeYear];view='dashboard';save();render();highlightNav();populateYears();
+  try{await abkPut('synced',index);}catch(x){}
+  alert('Restored '+Object.keys(data.years).length+' year(s) and '+ok+' file(s)'+(miss?'. '+miss+' file(s) were missing from the folder.':'.'));
+}
+function abkStatusHTML(){
+  const st={on:`<b style="color:var(--good)">● On</b> · folder “${esc(abkDir?abkDir.name:'')}” · ${abkFiles} file${abkFiles!==1?'s':''} backed up${abkLast?' · last backup '+abkTime(abkLast):''}${abkBusy?' · backing up now…':''}`,
+    paused:`<b style="color:var(--warn)">⏸ Paused</b> · the browser needs your OK to keep writing to “${esc(abkDir?abkDir.name:'')}”.`,
+    error:`<b style="color:var(--crit)">⚠ Last backup failed</b>${abkMsg?' · '+esc(abkMsg):''}. Choose the folder again.`,
+    off:`<b>Off</b> · everything is only on this computer.`}[abkState];
+  const btns=abkState==='on'?`<button class="btn primary" data-abkdo="now">Back up now</button><button class="btn" data-abkdo="pick">Change folder</button><button class="btn ghost" data-abkdo="off">Turn off</button>`
+    :abkState==='paused'?`<button class="btn primary" data-abkdo="resume">Resume backup</button><button class="btn" data-abkdo="pick">Choose another folder</button><button class="btn ghost" data-abkdo="off">Turn off</button>`
+    :`<button class="btn primary" data-abkdo="pick">Choose backup folder & turn on</button>`;
+  return `<div style="padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);font-size:13.5px">${st}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${btns}</div>`;
+}
+function abkModal(){
+  modal(`<div class="modal-head"><h3>Drive backup</h3><button class="x" data-close>×</button></div><div class="modal-body">
+    <div id="abk_status">${abkStatusHTML()}</div>
+    <details style="margin-top:14px" ${abkState==='off'?'open':''}><summary style="cursor:pointer;font-weight:700">How it works · setting up</summary>
+      <ol style="font-size:13px;line-height:1.6;padding-left:18px;margin:8px 0 0">
+        <li>Install <b>Google Drive for desktop</b> and sign in with the account that has the storage.</li>
+        <li>In Drive for desktop: ⚙ <b>Preferences → My Mac → Add folder</b>, choose a folder such as <b>Documents → Coordinator Console Backup</b>, tick <b>Sync with Google Drive</b>.</li>
+        <li>Here, click <b>Choose backup folder</b>, pick that same folder and allow the browser to save changes.</li></ol>
+      <p class="mini" style="margin:8px 0 0">The console then saves its data a few seconds after each change, and every uploaded file once, sorted into EE / IA / Meetings folders by year and student. Drive for desktop uploads them. Nothing in the folder is ever deleted by the console. After you reload the page, click <b>Resume backup</b> once.</p></details>
+    <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)"><b style="font-size:13.5px">New computer, or lost data?</b>
+      <p class="mini" style="margin:4px 0 8px">Restore brings back the data and every file from a backup folder.</p><button class="btn" data-abkdo="restore">⤓ Restore from a backup folder</button></div>
+  </div><div class="modal-foot"><button class="btn" data-close>Close</button></div>`);
+  $('#modalScrim .modal').onclick=ev=>{const b=ev.target.closest('[data-abkdo]');if(!b)return;const a=b.dataset.abkdo;
+    if(a==='pick')abkTurnOn();else if(a==='resume')abkResume();else if(a==='now'){clearTimeout(abkTimer);abkWrite().then(()=>{if(abkState==='on')toast('Backed up');});abkModalRefresh();}
+    else if(a==='off'){if(confirm('Turn off Drive backup? The folder and its files stay where they are.'))abkTurnOff();}else if(a==='restore')abkRestore();};
+}
+function abkModalRefresh(){const el=$('#abk_status');if(el)el.innerHTML=abkStatusHTML();}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&abkTimer&&abkState==='on'){clearTimeout(abkTimer);abkTimer=null;abkWrite();}});
-document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-abk]');if(!b)return;ev.preventDefault();
-  if(abkState==='on'){if(confirm('Turn off auto-backup to '+(abkHandle?abkHandle.name:'the file')+'?\n\nYour work still saves in this browser as you go.'))abkTurnOff();}
-  else if(abkState==='paused')abkResume();else abkTurnOn();});
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-abk]');if(!b)return;ev.preventDefault();if(abkState==='paused'&&!b.classList.contains('nav-btn'))abkResume();else abkModal();});
 let stEst=null,stEstAt=0;
 function stEstRefresh(){if(Date.now()-stEstAt<60000||!navigator.storage||!navigator.storage.estimate)return;stEstAt=Date.now();
   navigator.storage.estimate().then(r=>{stEst=r;document.querySelectorAll('.eesv.ok').forEach(el=>el.title=eeSaveTip());}).catch(()=>{});}
@@ -5476,10 +5555,10 @@ function eeSaveChipHTML(){stEstRefresh();
   const s=lastSave&&!lastSave.ok
     ?`<span class="eesv bad" title="The last change could not be saved. Use Backup / Export, then free some space on this computer.">⚠ Last change not saved</span>`
     :`<span class="eesv ok" title="${esc(eeSaveTip())}">✓ ${lastSave?'Auto-saved · '+abkTime(lastSave.at):'Auto-saves as you work'}</span>`;
-  const b={on:['💾 Backup file on','Saving a copy to '+(abkHandle?abkHandle.name:'your file')+' a few seconds after each change'+(abkLast?' (last at '+abkTime(abkLast)+')':'')+'. Click to turn off.'],
-    paused:['⏸ Backup file paused','The browser needs your OK to keep writing to the backup file. Click to resume.'],
-    error:['⚠ Backup file failed','The last write to the backup file failed. Click to choose the file again.'],
-    off:['💾 Auto-backup to a file','Also keep a copy of the whole console (all years and files) in a file on this computer, updated automatically.']}[abkState]||['',''];
+  const b={on:['☁ Drive backup on','Backing up to “'+(abkDir?abkDir.name:'your folder')+'” a few seconds after each change'+(abkLast?' (last at '+abkTime(abkLast)+')':'')+'. Click for details.'],
+    paused:['⏸ Drive backup paused','The browser needs your OK to keep saving to the backup folder. Click to resume.'],
+    error:['⚠ Drive backup failed','The last backup failed. Click for details.'],
+    off:['☁ Set up Drive backup','Keep a copy of all data and every uploaded file in a folder that Google Drive backs up.']}[abkState]||['',''];
   return s+`<button type="button" class="btn sm ${abkState==='on'?'':'ghost'}" data-abk title="${esc(b[1])}">${b[0]}</button>`;
 }
 function eeSaveChipUpdate(){document.querySelectorAll('.eesavechip').forEach(el=>el.innerHTML=eeSaveChipHTML());}
