@@ -28,7 +28,8 @@
     ['sims/myp-astrophysics.html',        'Exam prep',       'sims/myp-astrophysics-exam.html', 'Astrophysics',         '2026-11-10'],
     ['sims/dp-e3-radioactive-decay.html', 'Exam prep',       'sims/dp-e3-exam.html',            'E.3 Radioactive decay', '2026-11-26'],
     ['sims/dp-e4-fission.html',           'Exam prep',       'sims/dp-e4-exam.html',            'E.4 Fission',           '2026-11-26'],
-    ['sims/dp-e5-fusion-stars.html',      'Exam prep',       'sims/dp-e5-exam.html',            'E.5 Fusion and stars',  '2026-11-26']
+    ['sims/dp-e5-fusion-stars.html',      'Exam prep',       'sims/dp-e5-exam.html',            'E.5 Fusion and stars',  '2026-11-26'],
+    ['sims/igcse-momentum-notes.html',    'Exam prep',       'sims/igcse-momentum-exam.html',   '1.6 Momentum',          '2026-11-29']
   ];
   var EXAM_BY_UNIT = {};
   EXAMS.forEach(function (x) { (EXAM_BY_UNIT[x[0]] = EXAM_BY_UNIT[x[0]] || []).push(x); });
@@ -75,7 +76,7 @@
     var kw = [s.title, s.topic, s.topicName, s.description, s.id].map(esc).join(' ');
     return '<article class="card sim ' + TINT[i % TINT.length] + ' reveal" data-find-item="' + attr(kw) + '">' +
       '<div class="card__top"><span class="card__icon" aria-hidden="true">' + html(s.icon || '⚡') + '</span>' +
-        '<span class="sim__tags">' + (full ? '<span class="tag">Full unit</span>' : '') + '<span class="pill">' + html(s.topic) + '</span></span></div>' +
+        '<span class="sim__tags">' + (full || s.badge ? '<span class="tag">' + html(s.badge || 'Full unit') + '</span>' : '') + '<span class="pill">' + html(s.topic) + '</span></span></div>' +
       '<h3>' + html(s.title) + '</h3>' +
       '<p class="sim__topic">' + html(s.topicName) + '</p>' +
       '<p title="' + attr(desc) + '">' + html(short) + '</p>' +
