@@ -522,6 +522,23 @@
   .eejump-res button>span{display:flex;flex-direction:column;min-width:0}.eejump-res button .mini{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .eejump-res button:hover,.eejump-res button.on{background:var(--accent-soft)}
   .eedraft{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+  .wcchip.over{border-color:var(--crit);color:var(--crit)}.wcchip.over.primary{background:var(--crit);color:#fff}
+  .wcmode .andoc [data-wck]{cursor:pointer;border-radius:3px;transition:background .15s}
+  .wcmode .andoc [data-wck].wc-in{background:rgba(58,158,122,.13);box-shadow:-4px 0 0 rgba(58,158,122,.75)}
+  .wcmode .andoc [data-wck].wc-out{background:repeating-linear-gradient(135deg,rgba(125,132,150,.17) 0 6px,rgba(125,132,150,.07) 6px 12px);color:#7d8496;box-shadow:-4px 0 0 rgba(125,132,150,.6)}
+  .wcmode .andoc table[data-wck].wc-out td,.wcmode .andoc table[data-wck].wc-out th{color:#7d8496}
+  .wcmode .andoc [data-wck].wc-mine{outline:1.5px dashed var(--brand);outline-offset:1px}
+  .wcmode .andoc .wc-in .wc-cite{background:rgba(125,132,150,.3);color:#7d8496;text-decoration:line-through;border-radius:2px}
+  .wcmode .textLayer span[data-wck]{cursor:pointer}
+  .wcmode .textLayer span.wc-in{background:rgba(58,158,122,.3)}
+  .wcmode .textLayer span.wc-out{background:rgba(110,116,134,.38)}
+  .wcp{position:fixed;z-index:8980;width:300px;max-width:calc(100vw - 16px);max-height:70vh;overflow:auto;padding:10px 12px;box-shadow:0 14px 36px rgba(30,40,60,.28);font-size:13px}
+  .wcp-h{display:flex;justify-content:space-between;align-items:center}.wcp-h .x{border:0;background:none;font-size:18px;cursor:pointer;color:var(--ink-mute)}
+  .wcp-n{margin-top:6px;font-size:13px;color:var(--ink-soft)}.wcp-n b{font-size:26px;color:var(--good);font-family:Georgia,serif}.wcp-n.over b{color:var(--crit)}
+  .wcp-bar{height:6px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:4px}.wcp-bar span{display:block;height:100%;background:var(--good)}.wcp-n.over+.wcp-bar span{background:var(--crit)}
+  .wcp-leg{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--ink-soft)}.wcsw{width:14px;height:10px;border-radius:3px;display:inline-block;margin-left:6px}
+  .wcsw.in{background:rgba(58,158,122,.45)}.wcsw.out{background:repeating-linear-gradient(135deg,rgba(125,132,150,.5) 0 3px,rgba(125,132,150,.2) 3px 6px)}
+  .wcp-t{width:100%;border-collapse:collapse;font-size:12.5px}.wcp-t td{padding:2px 0;border-bottom:1px dashed var(--line)}.wcp-t td:last-child{text-align:right;color:var(--ink-mute)}
   .eestage{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:0 0 12px;padding:10px 14px;border-radius:10px;border:1px solid var(--line);border-left:5px solid #f3c64a;background:var(--surface)}
   .eestage.fin{border-left-color:var(--good)}.eestage>div{flex:1;min-width:220px}.eestage .mini{margin-top:3px}
   .eedm{font-size:10.5px;font-weight:600;color:var(--ink-mute);background:var(--surface-2);border-radius:8px;padding:1px 6px;margin-left:4px}.eedm.ch{color:var(--brand);background:var(--accent-soft)}
@@ -1024,7 +1041,7 @@ function render(){
     document.body.classList.toggle('ee-focus',!searchQ&&(view==='ee'||view==='ia')&&!!eeOpenId&&eeTab==='check'&&eeView.focus);
     bind();
     if(!searchQ&&(view==='ee'||view==='ia'))bindEE();
-    try{anBankPopSync();}catch(x){}
+    try{anBankPopSync();if(!$('#ee_ckwrap')){const w=$('#wc_panel');if(w)w.remove();}}catch(x){}
     document.querySelectorAll('[data-eesearch]').forEach(r=>r.onclick=()=>{const [k,id]=r.dataset.eesearch.split('|');searchQ='';const g=$('#globalSearch');if(g)g.value='';go(k);eeOpenId=id;eeTab='check';render();});
   }catch(err){
     el.innerHTML='<div class="empty"><div class="big">This view hit a snag.</div><div class="mini">'+esc(String(err&&err.message||err))+'</div></div>';
@@ -4363,6 +4380,7 @@ function renderEEWork(e){
         <div class="wk-toggle" title="Reader: select text to comment · Chrome viewer: search and print"><button class="wk ${eeView.reader!==false?'on':''}" data-eereader="1">✎ Annotate</button><button class="wk ${eeView.reader===false?'on':''}" data-eereader="0">Chrome viewer</button></div>
         <button class="btn sm ${anAreaMode?'primary':''}" data-anarea title="Drag a box over a graph, table or image to comment on it" ${eeView.reader===false?'disabled':''}>▭ Box</button>
         <button class="btn sm ${eeView.bank?'primary':''}" data-anbankpop title="Open the comment bank beside the essay">📚 Bank</button>
+        <button class="btn sm wcchip ${wcOn?'primary':''}" id="wc_chip" data-wc title="Show which parts were counted" ${eeView.reader===false?'disabled':''}>📝 Word count</button>
         <span style="margin-left:auto;display:flex;gap:5px;align-items:center">
         <label class="btn sm" for="ee_upcur" style="cursor:pointer" title="Upload ${eeDoc==='rpf'?K.second[1]:K.work} (any format)">⬆</label><input type="file" id="ee_upcur" style="position:absolute;width:1px;height:1px;opacity:0">
         <button class="btn sm" data-anpaste title="Paste text (e.g. from Google Docs) to comment on">📋</button>
@@ -5107,6 +5125,177 @@ function anFileAnns(e,fid){return anAnns(e).filter(a=>a.fid===fid);}
 function anOrder(e,fid){return anFileAnns(e,fid).slice().sort((a,b)=>(a.page||1)-(b.page||1)||((a.y??0)-(b.y??0))||((a.off&&a.off.s)||0)-((b.off&&b.off.s)||0)||a.at-b.at);}
 function anScale(vp,box){const z=eeView.zoom,W=Math.max(200,box.clientWidth-28),H=Math.max(200,box.clientHeight-24);
   if(z==='Fit')return Math.min(W/vp.width,H/vp.height);if(z==='FitH'||!z)return W/vp.width;return (+z/100)*4/3;}
+/* ----- Word count by IB rules (EE 4,000 · IA 3,000 · RPF 500) ----- */
+// Each file is split into blocks (paragraphs, list items, table, PDF lines). Each block is counted or not by the IB rules,
+// with in-text citations taken off counted blocks. The count view highlights both, and a click switches any block.
+let wcOn=false;const wcCache={};
+// Plain text is shown one line per span (same text, so comment positions don't move) so each line can be counted.
+const wcLinesHTML=t=>String(t).split('\n').map((l,i,a)=>'<span class="wcl">'+esc(l)+(i<a.length-1?'\n':'')+'</span>').join('');
+const WC_START=/^(\d+(\.\d+)*\.?\s*)?(introduction|background( information)?|rationale|research question|personal (engagement|interest|significance)|aim|context)\b/i;
+const WC_REFS=/^(\d+(\.\d+)*\.?\s*)?(references?|bibliography|works cited|reference list|sources( cited)?|citations|literature cited)\s*:?$/i;
+const WC_APPX=/^(\d+(\.\d+)*\.?\s*)?(appendix|appendices)\b/i;
+const WC_TOC=/^(table of )?contents\s*:?$/i;
+const WC_TOCLINE=/(\.{2,}|…|_{2,}|\s)\s*\d{1,3}\s*$/;
+const WC_CAP=/^(figure|fig\.?|table|graph|diagram|chart|image|photo|plate|equation|eq\.)\s*[\dIVX]+[a-z]?\b/i;
+const WC_SECT=/^(\d+(\.\d+)*\.?\s*)?(introduction|background|rationale|research question|hypothes[ie]s|variables?|independent variable|dependent variable|control(led)? variables?|materials?|apparatus|equipment|method(ology)?|procedure|safety|ethical|environmental|risk assessment|data|raw data|processed data|results?|analysis|uncertaint|graphs?|conclusion|evaluation|discussion|limitations?|weaknesses|strengths|improvements?|extensions?|further (research|investigation)|references|bibliography|works cited|appendi(x|ces)|abstract|contents|table of contents|reflection|aim|theory|context|sample calculations?)/i;
+const WC_CITE=/\((?=[^()]*(?:\b(?:1[6-9]|20)\d{2}[a-z]?\b|n\.d\.|et al))[^()]{1,140}\)|\[\s*\d+(?:\s*[,–-]\s*\d+)*\s*\]|(?:https?:\/\/|www\.)\S+/g;
+const WC_REFLIKE=/(https?:|www\.|doi[:.]|retrieved|accessed|press\b|journal|vol\.|\bpp?\.\s*\d|et al\.?|ibid)/i;
+const wcWords=s=>(String(s||'').match(/[\p{L}\p{N}][\p{L}\p{N}'’.\-]*/gu)||[]).length;
+const wcCiteWords=s=>{let n=0;String(s||'').replace(WC_CITE,m=>{n+=wcWords(m);return m;});return n;};
+function wcLimit(f){return f&&f.kind==='rpf'?500:(K.key==='ee'?4000:3000);}
+function wcIsMath(t){const s=t.trim();if(!s)return false;
+  const words=(s.match(/[A-Za-z]{3,}/g)||[]).filter(w=>!/^(sin|cos|tan|log|exp|max|min|avg|mean)$/i.test(w));
+  const sym=(s.match(/[=≈±×÷√∑∫∆Δπθλμσ^²³⁻¹∝≤≥<>*+]/g)||[]).length;
+  if(/[=≈∝]/.test(s)&&words.length<=5)return true;
+  if(sym>=3&&words.length<=3)return true;
+  if(/^[\d\s.,±()\-–+×x*/^%:;]+$/.test(s)&&/\d/.test(s))return true;
+  return false;}
+function wcIsHead(b,bodyFs){const t=b.text,w=wcWords(t);if(!w||w>12)return false;
+  if(b.tag==='h')return true;if(/[.?!;,]$/.test(t)&&!/^\d+(\.\d+)*\.?$/.test(t.split(' ')[0]))return false;
+  if(!/^[\p{Lu}\d]/u.test(t))return false;
+  if(b.tag==='hb')return true;
+  if(b.fs&&bodyFs&&b.fs>=bodyFs*1.12)return true;
+  if(WC_SECT.test(t)&&w<=8)return true;
+  if(/^\d+(\.\d+)*\.?\s+\p{Lu}/u.test(t)&&w<=10)return true;
+  if(t.replace(/[^A-Za-z]/g,'').length>=4&&t===t.toUpperCase()&&w<=8)return true;
+  return false;}
+// Sort every block into counted / not counted, with the reason.
+function wcClassify(blocks,bodyFs,fkind){
+  const first=blocks.findIndex(b=>wcIsHead(b,bodyFs)&&WC_START.test(b.text));
+  let mode=first>0&&((blocks[first].page||0)<=3)&&first<blocks.length*0.35?'front':'body';
+  if(fkind==='rpf')mode='body';
+  blocks.forEach(b=>{const t=b.text;b.words=wcWords(t);b.cw=0;b.inc=false;b.why='';const head=wcIsHead(b,bodyFs);
+    if(b.hf){b.why='Header / footer / page number';return;}
+    if(mode==='toc'&&(WC_TOCLINE.test(t)||!head)){b.why='Contents page';return;}
+    if(head){
+      if(WC_REFS.test(t))mode='refs';else if(WC_APPX.test(t))mode='appx';else if(WC_TOC.test(t))mode='toc';
+      else if(mode==='toc')mode='body';else if(mode==='front'&&WC_START.test(t))mode='body';
+      b.why=mode==='front'?'Title page / front matter':mode==='refs'?'References / bibliography':mode==='appx'?'Appendix':mode==='toc'?'Contents page':'Heading';return;}
+    if(mode==='front'){b.why='Title page / front matter';return;}
+    if(mode==='refs'){b.why='References / bibliography';return;}
+    if(mode==='appx'){b.why='Appendix';return;}
+    if(b.tag==='table'||b.row){b.why='Table / data';return;}
+    if(b.tag==='fig'){b.why='Figure / image';return;}
+    if(WC_CAP.test(t)&&b.words<=30){b.why='Caption / label';return;}
+    if(/^[\d*†‡§,\s]{1,6}$/.test(t)){b.why='Header / footer / page number';return;}
+    if(wcIsMath(t)){b.why='Equation / calculation';return;}
+    if(b.tag==='fn'||b.foot){if(WC_REFLIKE.test(t)||(/\b(1[6-9]|20)\d{2}\b/.test(t)&&/[A-Z][a-z]+,\s*[A-Z]/.test(t))){b.why='Reference footnote';return;}}
+    b.inc=true;b.cw=wcCiteWords(t);});
+  return blocks;
+}
+// Word / text files: blocks are the elements of the rendered document.
+function wcDocBlocks(root){const out=[];let k=0;
+  const push=(el,tag)=>{const t=el.textContent.replace(/\s+/g,' ').trim();if(!t&&tag!=='fig')return;el.dataset.wck=String(k);out.push({key:String(k++),el,tag,text:t});};
+  const walk=par=>{for(const el of par.children){const n=el.tagName;if(el.classList.contains('mini')&&n==='P')continue;
+    if(/^H[1-6]$/.test(n))push(el,'h');
+    else if(n==='TABLE')push(el,'table');
+    else if(n==='UL'||n==='OL'){for(const li of el.children)push(li,li.id&&/^(foot|end)note-/.test(li.id)?'fn':'p');}
+    else if(n==='P'){if(!el.textContent.trim()){if(el.querySelector('img'))push(el,'fig');}else{const s=el.querySelector('strong,b');push(el,s&&s.textContent.trim()===el.textContent.trim()?'hb':'p');}}
+    else if(n==='DIV'||n==='SECTION'||n==='ARTICLE')walk(el);
+    else if(n==='IMG'||n==='FIGURE')push(el,'fig');
+    else if(n!=='BR')push(el,'p');}};
+  walk(root);return out;}
+// PDF: blocks are lines, built from the text of every page (so the count covers pages not yet drawn).
+async function wcPdfBlocks(pdf){
+  const blocks=[],items={},edge=[];
+  for(let p=1;p<=pdf.numPages;p++){const pg=await pdf.getPage(p);const vp=pg.getViewport({scale:1});const tc=await pg.getTextContent();
+    const lines=[];items[p]=[];
+    tc.items.forEach(it=>{if(it.str===undefined||!it.str.length)return;const tr=it.transform,fs=Math.hypot(tr[2],tr[3])||10,x=tr[4],y=tr[5];
+      let L=lines[lines.length-1];
+      if(!L||Math.abs(L.y-y)>Math.max(2,fs*0.5)){L={y,fs:0,parts:[],x2:null,cells:1,chars:0};lines.push(L);}
+      if(it.str.trim()){if(L.x2!=null){const gap=x-L.x2;if(gap>fs*1.6)L.cells++;if(gap>fs*0.15&&!/\s$/.test(L.parts.join(''))&&!/^\s/.test(it.str))L.parts.push(' ');}
+        L.fs=Math.max(L.fs,fs);L.chars+=it.str.length;L.x2=x+(it.width||0);}
+      L.parts.push(it.str);items[p].push({str:it.str,L});});
+    lines.forEach((L,i)=>{const text=L.parts.join('').replace(/\s+/g,' ').trim();if(!text)return;
+      const ry=1-(L.y/vp.height);const b={key:'p'+p+':'+i,page:p,tag:'p',text,fs:L.fs,ry,chars:L.chars};
+      const toks=text.split(' ');b.row=L.cells>=3&&(toks.filter(w=>/^[-+±]?\d/.test(w)).length/toks.length>=0.4||toks.length/L.cells<=3);
+      L.b=blocks.length;blocks.push(b);if(ry<0.1||ry>0.9)edge.push(b);});}
+  // Body font size, and lines that repeat at the top or bottom of many pages.
+  const fsC={};blocks.forEach(b=>{const k=Math.round(b.fs*2)/2;fsC[k]=(fsC[k]||0)+b.chars;});
+  const bodyFs=+Object.keys(fsC).sort((a,b)=>fsC[b]-fsC[a])[0]||10;
+  const rep={};edge.forEach(b=>{const k=b.text.toLowerCase().replace(/\d+/g,'#');(rep[k]=rep[k]||new Set()).add(b.page);});
+  const need=Math.max(3,Math.ceil(pdf.numPages*0.3));
+  blocks.forEach(b=>{const k=b.text.toLowerCase().replace(/\d+/g,'#');
+    if((b.ry<0.1||b.ry>0.9)&&((rep[k]&&rep[k].size>=need&&wcWords(b.text)<=8&&!/[.?!]$/.test(b.text))||/^(page\s*)?\d+(\s*(of|\/)\s*\d+)?$/i.test(b.text)))b.hf=true;
+    if(b.fs<bodyFs*0.86&&b.ry>0.72)b.foot=true;});
+  Object.values(items).forEach(list=>list.forEach(it=>{it.b=it.L.b;delete it.L;}));
+  return {blocks,items,bodyFs};
+}
+function wcTally(r,ov){let n=0;const by={};
+  r.blocks.forEach(b=>{const o=ov?ov[b.key]:undefined;b.on=o===undefined?b.inc:!!o;b.mine=o!==undefined;
+    if(b.on){const c=b.cw||0;n+=Math.max(0,b.words-c);if(c)by['Citations in the text']=(by['Citations in the text']||0)+c;}
+    else if(b.words){const why=b.mine?'Switched off by you':b.why;by[why]=(by[why]||0)+b.words;}});
+  return {n,by};}
+function wcStated(text){const m=String(text||'').match(/word\s*count\s*(?:\([^)]*\))?\s*[:=\-–—]?\s*(\d{1,2}[,.\s]?\d{3}|\d{3,4})\b/i);return m?+m[1].replace(/[,.\s]/g,''):null;}
+function wcRes(){if(!anActive())return null;const r=wcCache[anCur.f.id];return r&&r.ready?r:null;}
+async function wcStart(){
+  if(!anActive())return;const {f,kind}=anCur;const chip=$('#wc_chip');
+  if(kind!=='pdf'&&kind!=='docx'&&kind!=='text'){if(chip){chip.textContent='📝 No text to count';chip.disabled=true;}wcPanel();return;}
+  let r=wcCache[f.id];
+  try{
+    if(kind==='pdf'){if(!r||!r.ready){if(chip)chip.textContent='📝 Counting…';const x=await wcPdfBlocks(anCur.pdf);wcClassify(x.blocks,x.bodyFs,f.kind);
+        r={kind:'pdf',ready:true,blocks:x.blocks,items:x.items,stated:wcStated(x.blocks.map(b=>b.text).join(' '))};wcCache[f.id]=r;}}
+    else{const blocks=wcDocBlocks(anCur.root);wcClassify(blocks,0,f.kind);r={kind:'doc',ready:true,blocks,stated:wcStated(anCur.root.textContent)};wcCache[f.id]=r;}
+  }catch(x){console.error('Word count failed',x);if(chip)chip.textContent='📝 Word count unavailable';return;}
+  if(!anActive()||anCur.f.id!==f.id)return;
+  wcApply();
+}
+function wcApply(){
+  const r=wcRes();if(!r)return;const f=anCur.f,box=anCur.box;f.wc=f.wc||{};
+  const t=wcTally(r,f.wc.ov),lim=wcLimit(f);r.tally=t;
+  if(f.wc.n!==t.n){f.wc.n=t.n;f.wc.at=Date.now();save();}
+  const chip=$('#wc_chip');if(chip){chip.disabled=false;chip.innerHTML=`📝 <b>${t.n.toLocaleString()}</b> / ${lim.toLocaleString()} words`;chip.classList.toggle('over',t.n>lim);chip.classList.toggle('primary',wcOn);
+    chip.title=wcOn?'Hide the word count highlights':'Show which parts were counted';}
+  box.classList.toggle('wcmode',wcOn);
+  const tip=b=>wcOn?(b.on?'Counted: '+b.words+' words'+(b.cw?' (−'+b.cw+' citation)':''):'Not counted: '+(b.mine?'switched off by you':b.why))+' · click to switch':'';
+  if(r.kind==='doc')r.blocks.forEach(b=>{if(!b.el||!b.el.isConnected)return;b.el.classList.toggle('wc-in',b.on);b.el.classList.toggle('wc-out',!b.on);b.el.classList.toggle('wc-mine',b.mine);
+    if(wcOn){b.el.title=tip(b);if(b.on&&b.cw)wcWrapCites(b.el);}else b.el.removeAttribute('title');});
+  else (anCur.pages||[]).forEach(el=>wcPaintPdfPage(el));
+  if(!box.dataset.wcb){box.dataset.wcb='1';box.addEventListener('click',wcBoxClick,true);}
+  wcPanel();
+}
+function wcWrapCites(el){if(el.dataset.wcc)return;el.dataset.wcc='1';const tw=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);const nodes=[];let n;while((n=tw.nextNode()))nodes.push(n);
+  nodes.forEach(n=>{const s=n.nodeValue;WC_CITE.lastIndex=0;let m,last=0,frag=null;
+    while((m=WC_CITE.exec(s))){frag=frag||document.createDocumentFragment();frag.append(s.slice(last,m.index));const sp=document.createElement('span');sp.className='wc-cite';sp.title='Citation: not counted';sp.textContent=m[0];frag.append(sp);last=m.index+m[0].length;}
+    if(frag){frag.append(s.slice(last));n.parentNode.replaceChild(frag,n);}});}
+function wcPaintPdfPage(el){
+  const r=wcRes();if(!r||r.kind!=='pdf'||!el)return;const list=r.items[+el.dataset.p];const tl=el.querySelector('.textLayer');if(!list||!tl)return;
+  const spans=[...tl.querySelectorAll('span')].filter(s=>!s.classList.contains('markedContent')&&!s.querySelector('span')&&s.textContent.length);
+  let j=0;list.forEach(it=>{for(let k=j;k<Math.min(spans.length,j+5);k++){if(spans[k].textContent===it.str){const b=r.blocks[it.b],s=spans[k];j=k+1;if(!b)break;
+        s.dataset.wck=b.key;s.classList.toggle('wc-in',!!b.on);s.classList.toggle('wc-out',!b.on);
+        if(wcOn)s.title=b.on?'Counted'+(b.cw?' (citation in this line not counted)':'')+' · click to switch':'Not counted: '+(b.mine?'switched off by you':b.why)+' · click to switch';else s.removeAttribute('title');break;}}});
+}
+function wcBoxClick(ev){
+  if(!wcOn||!anActive())return;const sel=getSelection();if(sel&&!sel.isCollapsed&&sel.toString().trim())return;
+  if(ev.target.closest('mark.anmark,.anhl,button,a'))return;const el=ev.target.closest('[data-wck]');if(!el)return;
+  const r=wcRes();if(!r)return;const b=r.blocks.find(x=>x.key===el.dataset.wck);if(!b)return;ev.stopPropagation();ev.preventDefault();
+  const f=anCur.f;f.wc=f.wc||{};const ov=f.wc.ov=f.wc.ov||{};const to=!b.on;if(to===b.inc)delete ov[b.key];else ov[b.key]=to;
+  wcApply();toast(to?'Counted':'Not counted');
+}
+function wcPanel(){
+  let p=$('#wc_panel');const r=wcRes();
+  if(!wcOn||!r){if(p)p.remove();return;}
+  const f=anCur.f,t=r.tally||wcTally(r,f.wc&&f.wc.ov),lim=wcLimit(f),over=t.n-lim,mine=Object.keys((f.wc&&f.wc.ov)||{}).length;
+  if(!p){p=document.createElement('div');p.id='wc_panel';p.className='card wcp';document.body.appendChild(p);}
+  const by=Object.entries(t.by).filter(([k])=>k!=='Citations in the text').sort((a,b)=>b[1]-a[1]),cit=t.by['Citations in the text']||0;
+  const rules=f.kind==='rpf'?'Reflections on planning and progress form: 500 words maximum.'
+    :K.key==='ee'?'Counts the introduction, main body, conclusion, quotations and footnotes that are not references. Leaves out the title page, contents page, headings, tables, charts and figures, equations and calculations, citations, reference footnotes, bibliography and appendices.'
+    :'Counts the written report. Leaves out the title page, headings, charts and diagrams, data tables, equations, formulas and calculations, citations, the bibliography and appendices.';
+  p.innerHTML=`<div class="wcp-h"><b>📝 Word count</b><button type="button" class="x" data-wcx title="Close">×</button></div>
+    <div class="wcp-n ${over>0?'over':''}"><b>${t.n.toLocaleString()}</b> <span>/ ${lim.toLocaleString()} words</span></div>
+    <div class="wcp-bar"><span style="width:${Math.min(100,Math.round(t.n/lim*100))}%"></span></div>
+    <div class="mini" style="margin:4px 0 6px">${over>0?`<b style="color:var(--crit)">${over.toLocaleString()} words over the limit</b>`:`${(-over).toLocaleString()} words under the limit`}${r.stated?` · student wrote <b>${r.stated.toLocaleString()}</b>${Math.abs(r.stated-t.n)>Math.max(50,t.n*0.05)?' <span style="color:var(--warn)">(check)</span>':''}`:''}</div>
+    <div class="wcp-leg"><span class="wcsw in"></span>Counted <span class="wcsw out"></span>Not counted</div>
+    ${by.length||cit?`<div class="angrp" style="margin-top:8px">Not counted</div><table class="wcp-t">${by.map(([k,v])=>`<tr><td>${esc(k)}</td><td>${v.toLocaleString()}</td></tr>`).join('')}${cit?`<tr><td>Citations in the text</td><td>${cit.toLocaleString()}</td></tr>`:''}</table>`:''}
+    <div class="mini" style="margin-top:8px">${esc(rules)}</div>
+    <div class="mini" style="margin-top:6px"><b>Click any part of the file</b> to switch it between counted and not counted.${r.kind==='pdf'?' In PDFs a citation is taken off its line\'s count; the whole line stays green.':''}</div>
+    ${mine?`<button type="button" class="btn sm ghost" data-wcreset style="margin-top:8px">↺ Undo my ${mine} change${mine>1?'s':''}</button>`:''}`;
+  const c=$('#wc_chip');if(c&&!p.dataset.moved){const rc=c.getBoundingClientRect();p.style.top=Math.min(window.innerHeight-120,rc.bottom+6)+'px';p.style.left=Math.max(8,Math.min(window.innerWidth-p.offsetWidth-8,rc.left))+'px';}
+  p.onclick=ev=>{if(ev.target.closest('[data-wcx]')){wcOn=false;wcApply();return;}
+    if(ev.target.closest('[data-wcreset]')){if(anCur.f.wc)anCur.f.wc.ov={};wcApply();toast('Back to the automatic count');}};
+}
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-wc]');if(!b)return;ev.preventDefault();ev.stopPropagation();
+  if(!anActive()){toast('Switch the viewer to “Annotate” to count words');return;}wcOn=!wcOn;wcApply();});
 async function anRender(box,e,f,u){
   const kind=anKindOf(f);anCur={e,f,box,kind,pages:[],root:null};anSel=null;anHideTool();
   box.classList.add('anbox');box.innerHTML='<div class="anloading">Opening '+esc(f.name)+'…</div>';
@@ -5116,14 +5305,14 @@ async function anRender(box,e,f,u){
     else{let html='';
       if(kind==='docx'){const buf=await (await fetch(u)).arrayBuffer();
         try{const m=await loadMammoth();const r=await m.convertToHtml({arrayBuffer:buf});html=r.value;}
-        catch(x){const t=await docxToText(new Blob([buf]));html='<p class="mini">Shown as plain text (the Word layout reader didn\'t load).</p><div style="white-space:pre-wrap">'+esc(t)+'</div>';}}
-      else{const t=await (await fetch(u)).text();html='<div style="white-space:pre-wrap">'+esc(/\.rtf$/i.test(f.name)?t.replace(/\\[a-z]+-?\d* ?|[{}]/g,''):t)+'</div>';}
+        catch(x){const t=await docxToText(new Blob([buf]));html='<p class="mini">Shown as plain text (the Word layout reader didn\'t load).</p><div style="white-space:pre-wrap">'+wcLinesHTML(t)+'</div>';}}
+      else{const t=await (await fetch(u)).text();html='<div style="white-space:pre-wrap">'+wcLinesHTML(/\.rtf$/i.test(f.name)?t.replace(/\\[a-z]+-?\d* ?|[{}]/g,''):t)+'</div>';}
       box.innerHTML=`<div class="anpages"><div class="andoc" data-p="1">${html}</div></div>`;
       anCur.root=box.querySelector('.andoc');anCur.root.querySelectorAll('a').forEach(a=>{a.target='_blank';a.rel='noopener';});
       const pg=$('#ee_pgof');if(pg)pg.textContent='';
     }
   }catch(x){box.innerHTML=`<div class="eevdrop"><h3>Couldn't open this file for commenting</h3><p>${esc(x.message||'')}</p><p>Switch to “Chrome viewer”, or download it.</p></div>`;anCur=null;return;}
-  anPaint();anBindBox(box);
+  anPaint();anBindBox(box);try{wcStart();}catch(x){console.error(x);}
 }
 async function anRenderPdf(box,f,u){
   const lib=await loadPdfJs();
@@ -5141,6 +5330,7 @@ async function anRenderPdf(box,f,u){
     const tl=el.querySelector('.textLayer');tl.style.setProperty('--scale-factor',sc);
     try{const tc=await page.getTextContent();const task=lib.renderTextLayer({textContentSource:tc,container:tl,viewport:vp});await (task.promise||task);}catch(x){}
     if(!el.querySelector('.textLayer span'))el.classList.add('notext');
+    try{wcPaintPdfPage(el);}catch(x){}
   };
   const io=new IntersectionObserver(ents=>ents.forEach(en=>{if(en.isIntersecting)draw(en.target);}),{root:box,rootMargin:'900px 0px'});
   anCur.pages.forEach(el=>io.observe(el));anCur.io=io;
