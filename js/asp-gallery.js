@@ -26,11 +26,10 @@
     ['sims/myp-pressure-fluids.html',     'Exam prep',       'sims/myp-pressure-exam.html',     'Pressure & fluids',    '2026-10-15'],
     ['sims/myp-atomic-physics.html',      'Exam prep',       'sims/myp-atomic-exam.html',       'Atomic physics',       '2026-11-01'],
     ['sims/myp-astrophysics.html',        'Exam prep',       'sims/myp-astrophysics-exam.html', 'Astrophysics',         '2026-11-10'],
+    ['sims/dp-b5-current-circuits.html',  'Exam prep',       'sims/dp-b5-exam.html',            'B.5 Current and circuits', '2026-11-30'],
     ['sims/dp-e3-radioactive-decay.html', 'Exam prep',       'sims/dp-e3-exam.html',            'E.3 Radioactive decay', '2026-11-26'],
     ['sims/dp-e4-fission.html',           'Exam prep',       'sims/dp-e4-exam.html',            'E.4 Fission',           '2026-11-26'],
     ['sims/dp-e5-fusion-stars.html',      'Exam prep',       'sims/dp-e5-exam.html',            'E.5 Fusion and stars',  '2026-11-26'],
-    ['sims/dp-e1-structure-of-the-atom.html', 'Exam prep', 'sims/dp-e1-exam.html', 'E.1 Structure of the atom', '2026-11-30'],
-    ['sims/dp-e2-quantum-physics.html', 'Exam prep', 'sims/dp-e2-exam.html', 'E.2 Quantum physics', '2026-11-30'],
     ['sims/igcse-momentum-notes.html',    'Exam prep',       'sims/igcse-momentum-exam.html',   '1.6 Momentum',          '2026-11-29']
   ];
   var EXAM_BY_UNIT = {};
