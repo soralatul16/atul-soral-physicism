@@ -489,7 +489,7 @@
   .ancomp-q{font-size:12.5px;font-style:italic;color:var(--ink-soft);background:var(--surface-2);border-left:3px solid #f3c64a;padding:6px 9px;border-radius:6px;margin-bottom:8px;max-height:90px;overflow:auto}
   .ancomp textarea{width:100%;margin-top:8px;font:inherit;font-size:13.5px;border:1px solid var(--line-strong);border-radius:8px;padding:7px 9px;resize:vertical}
   .ancomp-help{margin-top:8px;font-size:12.5px}.ancomp-help summary{cursor:pointer;font-weight:700;color:var(--brand)}
-  .ancomp-f{display:flex;gap:6px;align-items:center;justify-content:flex-end;margin-top:10px;flex-wrap:wrap}.ancomp-f label{margin-right:auto}
+  .ancomp-f{display:flex;gap:6px;align-items:center;justify-content:flex-end;margin:10px -14px -12px;padding:9px 14px;flex-wrap:wrap;position:sticky;bottom:-12px;background:var(--surface,#fff);border-top:1px solid var(--line);z-index:2}.ancomp-f label{margin-right:auto}
   .angrp{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-mute);font-weight:700;margin:10px 0 4px}
   .anchips{display:flex;flex-wrap:wrap;gap:5px}
   .anchip{border:1px solid var(--line-strong);background:var(--surface);border-radius:14px;padding:4px 10px;font-size:12.5px;cursor:pointer;text-align:left;color:var(--ink);line-height:1.35}
@@ -522,6 +522,9 @@
   .eejump-res button>span{display:flex;flex-direction:column;min-width:0}.eejump-res button .mini{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .eejump-res button:hover,.eejump-res button.on{background:var(--accent-soft)}
   .eedraft{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+  .eestage{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:0 0 12px;padding:10px 14px;border-radius:10px;border:1px solid var(--line);border-left:5px solid #f3c64a;background:var(--surface)}
+  .eestage.fin{border-left-color:var(--good)}.eestage>div{flex:1;min-width:220px}.eestage .mini{margin-top:3px}
+  .eedm{font-size:10.5px;font-weight:600;color:var(--ink-mute);background:var(--surface-2);border-radius:8px;padding:1px 6px;margin-left:4px}.eedm.ch{color:var(--brand);background:var(--accent-soft)}
   @media(max-width:760px){.ansafe{grid-template-columns:repeat(2,minmax(0,1fr))}.andoc{padding:24px 20px}}
 </style>
 </head>
@@ -4396,6 +4399,33 @@ function renderEEWork(e){
     </div></div>
   ${body}`;
 }
+// Draft → final. One record per student: the draft-stage marks are kept as a snapshot, the checklist carries on
+// into the final check (change only what changed), and each uploaded file is labelled Draft or Final.
+function eeStage(e){return e.stage==='final'?'final':'draft';}
+function eeDraftSnap(e){return (e.snaps&&e.snaps.draft)||null;}
+function eeSnapRec(e){const s=eeDraftSnap(e);return s?Object.assign({},e,{ck:JSON.parse(JSON.stringify(s.ck))}):null;}
+function eeVerOf(f){return f.ver||(f.kind==='draft'?'Draft':'');}
+function eeDraftComments(e){const s=eeDraftSnap(e);if(!s)return [];const ids=new Set(s.fids||[]);return anAnns(e).filter(a=>a.kind==='student'&&ids.has(a.fid));}
+function eeStageBarHTML(e){
+  const s=eeDraftSnap(e),fin=eeStage(e)==='final',lock=e.finalised?'disabled':'';
+  if(!fin)return `<div class="eestage"><div><b>Stage 1 of 2 · Draft check</b>${s?` <span class="mini">(draft marks last saved ${fmtDate(new Date(s.at).toISOString().slice(0,10))})</span>`:''}
+      <div class="mini">Check the draft and write your comments. When the draft feedback is done, click the button: your draft marks are kept for the record and the checklist carries on for the final.</div></div>
+    <button class="btn sm primary" data-eestage="final" ${lock}>✓ Draft done → start final check</button></div>`;
+  const dc=eeDraftComments(e),ad=dc.filter(a=>a.done).length,dt=s?eeTotal(eeSnapRec(e)):null;
+  const hasFinal=e.files.some(f=>eeVerOf(f)==='Final');
+  return `<div class="eestage fin"><div><b>Stage 2 of 2 · Final check</b>${s?` <span class="mini">· draft marked ${fmtDate(new Date(s.at).toISOString().slice(0,10))}${dt&&dt.any?' · draft total '+dt.t+(dt.done?'':'+')+'/'+K.total:''}</span>`:''}
+      <div class="mini">Bands and notes carried over from the draft: change only what the student changed. Each strand shows its draft mark beside the current one.${dc.length?` Draft comments addressed: <b>${ad}/${dc.length}</b> (tick “addressed” in 💬 Comments).`:''}</div>
+      ${hasFinal?'':`<div class="hintx" style="margin-top:6px">Upload the final ${esc(K.work)} with ⬆ above the viewer. The draft stays, with its comments.</div>`}</div>
+    <button class="btn sm ghost" data-eestage="draft" ${lock}>↺ Back to draft stage</button></div>`;
+}
+function eeSetStage(e,to){
+  if(to==='final'){
+    if(eeDraftSnap(e)&&!confirm('Replace the saved draft marks with the current checklist?'))return;
+    const ess=e.files.filter(f=>f.kind==='essay'||f.kind==='draft');ess.forEach(f=>{if(!f.ver)f.ver='Draft';});
+    e.snaps=e.snaps||{};e.snaps.draft={at:Date.now(),ck:JSON.parse(JSON.stringify(eeCk(e))),fids:ess.map(f=>f.id)};e.stage='final';
+    eeTouch(e);render();toast('Draft marks saved. Now upload the final '+K.work+' with ⬆.');
+  }else{if(!confirm('Go back to the draft stage? The saved draft marks stay until you click “Draft done” again.'))return;e.stage='draft';eeTouch(e);render();}
+}
 function eeStrandHTML(e,c,s){
   const D=eeCk(e),k=eeCounts(e,s),lvRaw=D.lv[s.id],lv=lvRaw||0,m=eeSMark(e,c,s),lock=e.finalised?'disabled':'';
   const iss=s.issues.filter((_,j)=>D.is[s.id+'_'+j]).length;
@@ -4413,7 +4443,8 @@ function eeStrandHTML(e,c,s){
   if(lv&&app&&(k.y+k.p*0.5)/app>=0.75&&lv<s.levels.length)hints.push('Most items found, but not in the top band. Re-read the top descriptor.');
   if(lv===s.levels.length&&app&&(k.y+k.p*0.5)/app<0.4)hints.push('Top band with few items found. Check the evidence.');
   if(lv&&!s.guard.every((_,j)=>D.g[s.id+'_'+j]))hints.push('Harshness guard not cleared.');
-  return `<details class="eestrand" ${lvRaw===undefined||lvRaw===null||lvRaw===''?'open':''}><summary><b>${s.id} · ${s.name}</b><span class="cnt"><span style="color:var(--good)">✓${k.y}</span> · <span style="color:var(--warn)">~${k.p}</span> · <span style="color:var(--crit)">✗${k.n}</span> · ${k.u} left · issues ${iss} · <b>${m===null?'–':m}</b></span></summary>
+  const de=eeStage(e)==='final'?eeSnapRec(e):null,dm=de?eeSMark(de,c,s):undefined;
+  return `<details class="eestrand" ${lvRaw===undefined||lvRaw===null||lvRaw===''?'open':''}><summary><b>${s.id} · ${s.name}</b><span class="cnt"><span style="color:var(--good)">✓${k.y}</span> · <span style="color:var(--warn)">~${k.p}</span> · <span style="color:var(--crit)">✗${k.n}</span> · ${k.u} left · issues ${iss} · <b>${m===null?'–':m}</b>${de?` <span class="eedm${dm!==m?' ch':''}" title="Mark at the draft stage">draft ${dm==null?'–':dm}</span>`:''}</span></summary>
     <div class="eestrand-b">
       <div class="grp">1 · What to look for</div>${items}
       <div class="grp">2 · Physics issues noticed (tick if present)</div>${issues}
@@ -4435,10 +4466,12 @@ function eeCkHTML(e){
       <div class="crit-mark"><div class="big">${f==null?'–':f}<span class="mini">/${c.max}</span></div><span class="mini">Override</span> <input type="number" min="0" max="${c.max}" data-eeov="${c.id}" placeholder="${sug==null?'–':sug}" value="${esc(String(D.ov[c.id]??''))}" ${lock}></div></div>
     <div class="eeintro"><ul>${c.intro.map(x=>`<li>${x}</li>`).join('')}</ul></div>
     ${c.strands.map(s=>eeStrandHTML(e,c,s)).join('')}</section>`;}).join('');
-  let rows='';EE_C.forEach(c=>{c.strands.forEach(s=>{const k=eeCounts(e,s);const mm=eeSMark(e,c,s);rows+=`<tr><td>${s.id} · ${s.name}</td><td>${mm==null?'–':mm}</td><td>✓${k.y} ~${k.p} ✗${k.n} · ${k.u} left</td></tr>`;});
-    const f=eeCFin(e,c);rows+=`<tr style="background:var(--surface-2);font-weight:700"><td>${c.id} · ${c.name}${eeHasOv(e,c)?' (overridden)':''}</td><td>${f==null?'–':f} / ${c.max}</td><td></td></tr>`;});
-  rows+=`<tr style="font-weight:700"><td>Total</td><td>${tt.done?tt.t:'incomplete'} / ${K.total}</td><td>${p.items}/${EE_ITEMS_TOTAL} items · ${p.banded}/${p.strands} strands</td></tr>`;
+  const de=eeStage(e)==='final'?eeSnapRec(e):null,dtt=de?eeTotal(de):null,dcol=v=>de?`<td class="mini">${v==null?'–':v}</td>`:'';
+  let rows=de?`<tr class="mini" style="color:var(--ink-mute)"><td></td><td>Final</td><td>Draft</td><td></td></tr>`:'';EE_C.forEach(c=>{c.strands.forEach(s=>{const k=eeCounts(e,s);const mm=eeSMark(e,c,s);rows+=`<tr><td>${s.id} · ${s.name}</td><td>${mm==null?'–':mm}</td>${dcol(de&&eeSMark(de,c,s))}<td>✓${k.y} ~${k.p} ✗${k.n} · ${k.u} left</td></tr>`;});
+    const f=eeCFin(e,c);rows+=`<tr style="background:var(--surface-2);font-weight:700"><td>${c.id} · ${c.name}${eeHasOv(e,c)?' (overridden)':''}</td><td>${f==null?'–':f} / ${c.max}</td>${dcol(de&&eeCFin(de,c))}<td></td></tr>`;});
+  rows+=`<tr style="font-weight:700"><td>Total</td><td>${tt.done?tt.t:'incomplete'} / ${K.total}</td>${dcol(dtt&&dtt.any?dtt.t:null)}<td>${p.items}/${EE_ITEMS_TOTAL} items · ${p.banded}/${p.strands} strands</td></tr>`;
   return `${e.finalised?'<div class="eelock">This checklist is finalised and locked. Click “Reopen for editing” to change it.</div>':''}
+  ${eeStageBarHTML(e)}
   <div class="eemeta">
     <div class="fld"><label>Student code</label><input data-eemeta="code" value="${esc(e.code||'')}" ${lock}></div>
     <div class="fld"><label>Marker</label><input data-eemeta="marker" value="${esc(e.marker||'')}" ${lock}></div>
@@ -4549,7 +4582,7 @@ async function eePreview(box,meta){
 let eeViewFid=null;
 function eeViewFile(e){return (eeViewFid&&e.files.find(x=>x.id===eeViewFid))||eeFileOf(e,eeDocKind());}
 function eeFilePickHTML(e){const cur=eeViewFile(e);if(e.files.length<2)return '';const kn=k=>(EE_FILE_KINDS.find(x=>x[0]===k)||[0,'Other'])[1];
-  return `<select id="ee_vfile" title="Choose which file to read and comment on" style="max-width:170px;padding:4px 6px;border:1px solid var(--line-strong);border-radius:7px;font-size:12px">${e.files.slice().reverse().map(f=>`<option value="${f.id}" ${cur&&cur.id===f.id?'selected':''}>${esc(kn(f.kind))}: ${esc(f.name)}${anFileAnns(e,f.id).length?' ('+anFileAnns(e,f.id).length+' 💬)':''}</option>`).join('')}</select>`;}
+  return `<select id="ee_vfile" title="Choose which file to read and comment on" style="max-width:170px;padding:4px 6px;border:1px solid var(--line-strong);border-radius:7px;font-size:12px">${e.files.slice().reverse().map(f=>`<option value="${f.id}" ${cur&&cur.id===f.id?'selected':''}>${esc(eeVerOf(f)||kn(f.kind))}: ${esc(f.name)}${anFileAnns(e,f.id).length?' ('+anFileAnns(e,f.id).length+' 💬)':''}</option>`).join('')}</select>`;}
 async function eeShowDoc(e){
   const box=$('#ee_vbox');if(!box)return;const f=eeViewFile(e);const links=$('#ee_vlinks');
   const what=(eeDoc==='rpf'?K.second[1]:K.work);anCur=null;
@@ -4586,7 +4619,7 @@ function eeGoPage(p){eePage=Math.max(1,+p||1);document.querySelectorAll('#ee_pag
   if(eePopOpen()){try{const base=eePopWin.location.href.split('#')[0];eePopWin.location.replace(eePdfSrc(base));}catch(x){}const n=document.querySelector('.eepopnote b');if(n)n.textContent='p.'+eePage;return;}
   if(anActive()){anGoPage(eePage);return;}
   const box=$('#ee_vbox');if(box&&box.dataset.u&&$('#ee_pdf'))eeSetPdf(box,box.dataset.u,$('#ee_pdf').title);}
-async function eeUploadCur(e,files){if(!files||!files.length)return;const kind=eeDocKind();const n=await eeAddFiles(e,[files[0]],kind);if(n)eeViewFid=e.files[e.files.length-1].id;
+async function eeUploadCur(e,files){if(!files||!files.length)return;const kind=eeDocKind();const n=await eeAddFiles(e,[files[0]],kind);if(n){const nf=e.files[e.files.length-1];eeViewFid=nf.id;if(kind==='essay'){nf.ver=eeStage(e)==='final'?'Final':'Draft';save();}}
   if(n&&kind==='essay'&&(!e.rq||!e.wc)){const info=await eeAutoRead(files[0]);if(info.rq&&!e.rq)e.rq=info.rq;if(info.wc&&!e.wc)e.wc=info.wc;if(info.title&&!e.title)e.title=info.title;}
   eeTouch(e);render();toast((eeDoc==='rpf'?K.second[1]:K.Work)+' uploaded');}
 function eeBindDrop(el,cb){if(!el)return;el.addEventListener('dragover',ev=>{ev.preventDefault();el.classList.add('hover');});el.addEventListener('dragleave',()=>el.classList.remove('hover'));el.addEventListener('drop',ev=>{ev.preventDefault();el.classList.remove('hover');const fs=[...(ev.dataTransfer.files||[])];if(fs.length)cb(fs);});}
@@ -4923,6 +4956,7 @@ function bindEE(){
     const mk=t.closest('[data-eemk]');if(mk&&!e.finalised){D.mk[mk.dataset.eemk]=+mk.dataset.m;upd();return;}
     const ins=t.closest('[data-eeins]');if(ins&&!e.finalised){const ta=ck.querySelector(`textarea[data-eent="${ins.dataset.eeins}"]`);ta.value=(ta.value?ta.value.replace(/\s*$/,' '):'')+'(p.'+eePage+') ';D.nt[ins.dataset.eeins]=ta.value;e.updatedAt=Date.now();save();ta.focus();return;}
     const j=t.closest('[data-eejump]');if(j){ev.preventDefault();const el=ck.querySelector('#eec-'+j.dataset.eejump);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});return;}
+    const stg=t.closest('[data-eestage]');if(stg&&!e.finalised){eeSetStage(e,stg.dataset.eestage);return;}
     if(t.closest('[data-eesaveck]')){eeTouch(e);toast(eeStatus(e).k==='incomplete'?'Saved · shown as Incomplete until every strand has a band':'Saved');eeRefreshCk(e);return;}
     if(t.closest('[data-eefinal]')){e.finalised=true;const p=eeProgress(e);if(p.banded<p.strands&&!confirm('Only '+p.banded+' of '+p.strands+' strands have a band. Finalise anyway?')){e.finalised=false;return;}eeTouch(e);render();toast('Finalised and locked');return;}
     if(t.closest('[data-eerep]')){eeDownloadReport(e);return;}
@@ -5183,9 +5217,9 @@ function anCompose(anchor,kind,edit){
     <div class="ancomp-q">“${esc((a?a.quote:anchor.quote).slice(0,220))}${(a?a.quote:anchor.quote).length>220?'…':''}”${(a?a.page:anchor.page)?` <span class="mini">p.${a?a.page:anchor.page}</span>`:''}</div>
     <div class="fld-row" style="margin:0"><div class="fld" style="margin:0"><label>Strand</label><select id="anc_strand"><option value="">— not linked —</option>${strands}</select></div>
       <div class="fld" style="margin:0" id="anc_safef"><label>SAFE type</label><select id="anc_safe">${SAFE.map(([n])=>`<option ${(a?a.safe:'Feedback')===n?'selected':''}>${n}</option>`).join('')}</select></div></div>
-    <textarea id="anc_text" rows="3" placeholder="Write an open-ended comment or question…">${esc(a?a.text:'')}</textarea>
+    <textarea id="anc_text" rows="3" placeholder="Write an open-ended comment or question…  (⌘ + Enter to save)">${esc(a?a.text:'')}</textarea>
     <div id="anc_warn"></div>
-    <details class="ancomp-help" open><summary>Suggested wording</summary><div id="anc_help"></div></details>
+    <details class="ancomp-help"><summary>Suggested wording (or use 📚 Bank)</summary><div id="anc_help"></div></details>
     <div class="ancomp-f"><label class="mini" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="anc_keep"> Save to my comments</label>
       ${a?`<button type="button" class="btn sm ghost" data-andel2>🗑 Delete</button>`:''}<button type="button" class="btn sm" data-ancancel>Cancel</button><button type="button" class="btn sm primary" data-ansave>${a?'Save':'Add comment'}</button></div>`;
   document.body.appendChild(d);
@@ -5193,12 +5227,16 @@ function anCompose(anchor,kind,edit){
   const r=anchor?anchor.rect:null;const W=d.offsetWidth,H=d.offsetHeight;
   let L=r?r.left+r.width+12:window.innerWidth/2-W/2,T=r?r.top-10:120;if(L+W>window.innerWidth-8)L=r?Math.max(8,r.left-W-12):8;if(L<8)L=8;if(T+H>window.innerHeight-8)T=window.innerHeight-H-8;if(T<8)T=8;
   d.style.left=L+'px';d.style.top=T+'px';
+  // Keep the whole pop-up (and its Add comment button) on screen when it grows.
+  const fit=()=>{const h=d.scrollHeight;let t=parseFloat(d.style.top)||8;if(t+h>window.innerHeight-8)t=Math.max(8,window.innerHeight-h-8);d.style.top=t+'px';d.style.maxHeight=(window.innerHeight-t-8)+'px';};
+  try{new ResizeObserver(fit).observe(d);}catch(x){}d.addEventListener('toggle',fit,true);window.addEventListener('resize',fit);
   let k=kind;const ta=d.querySelector('#anc_text'),ss=d.querySelector('#anc_strand');
   const warn=()=>{const w=anCheck(ta.value,k);if(k==='student'&&!a&&nStu>=15)w.unshift('This file already has '+nStu+' comments for the student. The TSM says a draft must not be heavily annotated.');
     d.querySelector('#anc_warn').innerHTML=w.map(x=>`<div class="hintx">⚠ ${esc(x)}</div>`).join('');};
-  const help=()=>{d.querySelector('#anc_help').innerHTML=anWordingHTML(ss.value,'data-anins');d.querySelector('#anc_safef').style.display=k==='student'?'':'none';};
+  const help=()=>{d.querySelector('#anc_help').innerHTML=anWordingHTML(ss.value,'data-anins');d.querySelector('#anc_safef').style.display=k==='student'?'':'none';if(typeof fit==='function')fit();};
   help();warn();ta.focus();
   const dClear=eeDraftWire(K.key+'|comp|'+(a?a.id:fid+'|'+String(anchor.quote||'').slice(0,60)),['anc_text','anc_strand','anc_safe'],d,()=>{help();warn();});
+  ta.onkeydown=ev=>{if(ev.key==='Enter'&&(ev.metaKey||ev.ctrlKey)){ev.preventDefault();d.querySelector('[data-ansave]').click();}if(ev.key==='Escape')d.remove();};
   ss.onchange=()=>{help();if(eeView.bank&&ss.value){eeView.bankStrand=ss.value;eeViewSave();anBankPop(true);}};ta.oninput=warn;
   d.onclick=ev=>{const t=ev.target;
     const kb=t.closest('[data-ankind]');if(kb){k=kb.dataset.ankind;d.querySelectorAll('[data-ankind]').forEach(b=>b.classList.toggle('on',b===kb));help();warn();return;}
@@ -5278,14 +5316,14 @@ function anBankPopSync(){const inWs=!searchQ&&(view==='ee'||view==='ia')&&!!$('#
 function anItemHTML(a,num,e){const s=a.strand?anStrandName(a.strand):'';
   return `<div class="anitem an-${a.kind} ${a.done?'an-done':''} ${anSel===a.id?'an-on':''}" data-anitem="${a.id}">
     <div class="anitem-h"><span class="annum">${num||'•'}</span><span class="tag ${a.kind==='student'?'cat':'type'}">${a.kind==='student'?'💬 Student':'🔒 Private'}</span>${a.safe&&a.kind==='student'?`<span class="tag subj">${esc(a.safe)}</span>`:''}${s?`<span class="tag subj">${esc(s)}</span>`:''}<span class="mini">p.${a.page||1}</span>
-      <span style="margin-left:auto;display:flex;gap:4px"><button type="button" class="btn sm ghost" data-anjump="${a.id}" title="Show in the file">↗</button><button type="button" class="btn sm ghost" data-anedit="${a.id}" title="Edit">✎</button>${a.kind==='private'&&a.strand?`<button type="button" class="btn sm ghost" data-antoev="${a.id}" title="Copy to the strand's evidence note">⤵</button>`:''}<label class="mini" title="Resolved" style="display:flex;align-items:center;gap:3px"><input type="checkbox" data-andone="${a.id}" ${a.done?'checked':''}>done</label></span></div>
+      <span style="margin-left:auto;display:flex;gap:4px"><button type="button" class="btn sm ghost" data-anjump="${a.id}" title="Show in the file">↗</button><button type="button" class="btn sm ghost" data-anedit="${a.id}" title="Edit">✎</button>${a.kind==='private'&&a.strand?`<button type="button" class="btn sm ghost" data-antoev="${a.id}" title="Copy to the strand's evidence note">⤵</button>`:''}<label class="mini" title="Tick when the student has dealt with this (e.g. in the final)" style="display:flex;align-items:center;gap:3px"><input type="checkbox" data-andone="${a.id}" ${a.done?'checked':''}>addressed</label></span></div>
     <div class="anitem-q">“${esc(a.quote.slice(0,160))}${a.quote.length>160?'…':''}”</div>
     ${a.text?`<div class="anitem-t">${esc(a.text)}</div>`:''}</div>`;}
 function anListHTML(e){
   const files=e.files.filter(f=>anFileAnns(e,f.id).length||(anCur&&anCur.f&&anCur.f.id===f.id));
   const cur=anCur&&anCur.e===e?anCur.f:null;
   const groups=files.map(f=>{const list=anOrder(e,f.id);const num={};list.forEach((a,i)=>num[a.id]=i+1);const vis=list.filter(a=>anFilt==='all'||a.kind===anFilt);
-    return `<div class="angrp" style="display:flex;gap:8px;align-items:center">${fileIcon(f)} ${esc(f.name)} <span class="mini">${list.filter(a=>a.kind==='student').length} for student · ${list.filter(a=>a.kind==='private').length} private</span>${cur&&cur.id===f.id?'<span class="tag subj">open</span>':`<button type="button" class="btn sm ghost" data-anopenf="${f.id}">Open</button>`}</div>
+    return `<div class="angrp" style="display:flex;gap:8px;align-items:center">${fileIcon(f)} ${eeVerOf(f)?`<span class="tag ${eeVerOf(f)==='Final'?'cat':'type'}">${eeVerOf(f)}</span>`:''} ${esc(f.name)} <span class="mini">${list.filter(a=>a.kind==='student').length} for student · ${list.filter(a=>a.kind==='private').length} private</span>${cur&&cur.id===f.id?'<span class="tag subj">open</span>':`<button type="button" class="btn sm ghost" data-anopenf="${f.id}">Open</button>`}</div>
       ${vis.length?vis.map(a=>anItemHTML(a,num[a.id],e)).join(''):'<div class="mini" style="padding:4px 0 8px">No comments here yet.</div>'}`;}).join('');
   const stu=anAnns(e).filter(a=>a.kind==='student').length;
   return `<div class="anlisttools">
