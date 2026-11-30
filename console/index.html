@@ -575,6 +575,7 @@
     <p>Coordinator Console — enter your passcode</p>
     <input id="gatePin" type="password" inputmode="numeric" placeholder="••••••" autocomplete="off" aria-label="Passcode">
     <div class="err" id="gateErr">Incorrect passcode — try again.</div>
+    <label style="display:flex;gap:7px;align-items:center;justify-content:center;font-size:12.5px;margin:2px 0 10px;cursor:pointer"><input type="checkbox" id="gateRemember" checked> Remember this computer for 30 days</label>
     <button id="gateBtn">Unlock</button>
   </div>
 </div>
@@ -614,6 +615,7 @@
     <button class="nav-btn" data-act="import"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg>Restore / Import</button>
     <button class="nav-btn" data-act="sample"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/></svg>Load sample data</button>
     <button class="nav-btn" data-act="aisetup"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M19 15l.7 1.8L21.5 17.5l-1.8.7L19 20l-.7-1.8L16.5 17.5l1.8-.7z"/></svg>AI auto-extract</button>
+    <button class="nav-btn" data-act="lock"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Lock console</button>
     <button class="nav-btn" data-view="trash"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>Trash<span class="nav-badge" id="nb-trash">0</span></button>
     <button class="nav-btn" data-act="clear"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>Clear all data</button>
   </aside>
@@ -5771,6 +5773,7 @@ document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{
   else if(a==='import')importData();
   else if(a==='aisetup'){aiSettingsModal();closeMobileNav();}
   else if(a==='drive'){closeMobileNav();}
+  else if(a==='lock'){try{localStorage.removeItem('asp_trusted');sessionStorage.removeItem('asp_unlocked');}catch(e){}const g=document.getElementById('gate'),p=document.getElementById('gatePin');if(g)g.classList.remove('hidden');if(p){p.value='';setTimeout(()=>p.focus(),80);}closeMobileNav();}
   else if(a==='sample'){state.tasks=[];state.corrections=[];state.docs=[];state.ias=[];state.staff=[];seedData();render();toast('Fresh sample data loaded into '+store.activeYear);closeMobileNav();}
   else if(a==='clear'){if(confirm('Clear ALL data for '+store.activeYear+'? Other years are untouched. Export a backup first — this cannot be undone.')){const fresh=blankYear();store.years[store.activeYear]=fresh;state=fresh;save();render();toast('Cleared '+store.activeYear);}closeMobileNav();}
 });
@@ -6025,12 +6028,13 @@ function seedData(){
 function unlockGate(){
   const g=document.getElementById('gate'),pin=document.getElementById('gatePin'),err=document.getElementById('gateErr');
   const v=((pin&&pin.value)||'').trim();
-  if(v===ACCESS_CODE){try{sessionStorage.setItem('asp_unlocked','1');}catch(e){}if(g)g.classList.add('hidden');}
+  if(v===ACCESS_CODE){try{sessionStorage.setItem('asp_unlocked','1');const r=document.getElementById('gateRemember');if(!r||r.checked)localStorage.setItem('asp_trusted',String(Date.now()+30*864e5));else localStorage.removeItem('asp_trusted');}catch(e){}if(g)g.classList.add('hidden');}
   else{if(err)err.style.display='block';if(pin){pin.value='';pin.focus();}}
 }
 (function(){
   var g=document.getElementById('gate'),pin=document.getElementById('gatePin'),btn=document.getElementById('gateBtn');
-  var unlocked=false;try{unlocked=sessionStorage.getItem('asp_unlocked')==='1';}catch(e){}
+  // Unlocked in this tab, or this computer was remembered (e.g. when the Gmail button opens a new tab).
+  var unlocked=false;try{unlocked=sessionStorage.getItem('asp_unlocked')==='1'||(+localStorage.getItem('asp_trusted')||0)>Date.now();}catch(e){}
   if(unlocked){if(g)g.classList.add('hidden');}
   else if(pin){setTimeout(function(){pin.focus();},80);}
   if(btn)btn.onclick=unlockGate;
