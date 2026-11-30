@@ -522,6 +522,27 @@
   .eejump-res button>span{display:flex;flex-direction:column;min-width:0}.eejump-res button .mini{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .eejump-res button:hover,.eejump-res button.on{background:var(--accent-soft)}
   .eedraft{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+  .aip{position:fixed;right:0;top:64px;bottom:0;z-index:8970;width:390px;max-width:calc(100vw - 16px);display:flex;flex-direction:column;padding:0;border-radius:14px 0 0 0;box-shadow:-10px 0 30px rgba(30,40,60,.18);overflow:hidden}
+  .aip.min{width:44px;bottom:auto;border-radius:12px 0 0 12px}.aip.min .aip-b,.aip.min .aip-h b,.aip.min [data-aix]{display:none}.aip.min .aip-h{padding:8px 6px;justify-content:center}
+  body.ai-open .eewrap,body.ai-open #view{padding-right:390px}
+  .aip-h{display:flex;align-items:center;gap:6px;padding:9px 12px;background:var(--surface-2);border-bottom:1px solid var(--line);font-size:14px}
+  .aip-h .x{border:0;background:none;font-size:18px;line-height:1;cursor:pointer;color:var(--ink-mute);padding:2px 7px;border-radius:6px}.aip-h .x:hover{background:var(--line)}
+  .aip-b{padding:10px 14px 18px;overflow-y:auto;flex:1;font-size:13px}
+  .aip-file{font-size:12.5px;margin-bottom:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .aip-wait{text-align:center;padding:30px 10px}.aip-wait .spinner{margin:0 auto 10px}
+  .aip-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}.aip-tot{font-size:13px;color:var(--ink-soft)}.aip-tot b{font-size:16px;color:var(--ink)}
+  .aip-sum{margin:6px 0 10px;color:var(--ink-soft)}
+  .aip details{border-top:1px solid var(--line);padding:6px 0}.aip summary{cursor:pointer;font-weight:700;color:var(--ink);padding:3px 0}
+  .aip-c{padding:6px 0;border-bottom:1px dashed var(--line)}.aip-ch{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:12.5px}
+  .aip-m{white-space:nowrap;color:var(--ink-soft)}.aip-d{font-size:10.5px;font-weight:700;border-radius:8px;padding:1px 6px;margin-left:2px}
+  .aip-d.same{background:var(--good-soft);color:var(--good)}.aip-d.near{background:var(--surface-2);color:var(--ink-soft)}.aip-d.far{background:var(--warn-soft);color:var(--warn)}
+  .aip-i{border-left:3px solid var(--warn);background:var(--surface-2);border-radius:6px;padding:6px 9px;margin:6px 0}.aip-i.sev-high{border-left-color:var(--crit)}.aip-i.sev-low{border-left-color:var(--line-strong)}
+  .aip-ih{display:flex;gap:6px;align-items:center;margin-bottom:3px}.aip-ih button{margin-left:auto}
+  .aip-q{font-style:italic;color:var(--ink-soft);font-size:12px;margin-bottom:2px}
+  .aip ul{margin:4px 0;padding-left:18px}.aip-foot{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+  .aip-setup{margin-top:10px}.aip-setup summary{font-weight:600;color:var(--brand);font-size:12.5px}
+  .aiflash{background:rgba(243,198,74,.55)!important;outline:2px solid #f3c64a;border-radius:3px;transition:background .3s}
+  @media(max-width:1100px){body.ai-open .eewrap,body.ai-open #view{padding-right:0}}
   .wcchip.over{border-color:var(--crit);color:var(--crit)}.wcchip.over.primary{background:var(--crit);color:#fff}
   .wcmode .andoc [data-wck]{cursor:pointer;border-radius:3px;transition:background .15s}
   .wcmode .andoc [data-wck].wc-in{background:rgba(58,158,122,.13);box-shadow:-4px 0 0 rgba(58,158,122,.75)}
@@ -1041,7 +1062,7 @@ function render(){
     document.body.classList.toggle('ee-focus',!searchQ&&(view==='ee'||view==='ia')&&!!eeOpenId&&eeTab==='check'&&eeView.focus);
     bind();
     if(!searchQ&&(view==='ee'||view==='ia'))bindEE();
-    try{anBankPopSync();if(!$('#ee_ckwrap')){const w=$('#wc_panel');if(w)w.remove();}}catch(x){}
+    try{anBankPopSync();if(!$('#ee_ckwrap')){const w=$('#wc_panel');if(w)w.remove();}aiPanel();}catch(x){}
     document.querySelectorAll('[data-eesearch]').forEach(r=>r.onclick=()=>{const [k,id]=r.dataset.eesearch.split('|');searchQ='';const g=$('#globalSearch');if(g)g.value='';go(k);eeOpenId=id;eeTab='check';render();});
   }catch(err){
     el.innerHTML='<div class="empty"><div class="big">This view hit a snag.</div><div class="mini">'+esc(String(err&&err.message||err))+'</div></div>';
@@ -4380,6 +4401,7 @@ function renderEEWork(e){
         <div class="wk-toggle" title="Reader: select text to comment · Chrome viewer: search and print"><button class="wk ${eeView.reader!==false?'on':''}" data-eereader="1">✎ Annotate</button><button class="wk ${eeView.reader===false?'on':''}" data-eereader="0">Chrome viewer</button></div>
         <button class="btn sm ${anAreaMode?'primary':''}" data-anarea title="Drag a box over a graph, table or image to comment on it" ${eeView.reader===false?'disabled':''}>▭ Box</button>
         <button class="btn sm ${eeView.bank?'primary':''}" data-anbankpop title="Open the comment bank beside the essay">📚 Bank</button>
+        <button class="btn sm ${eeView.ai?'primary':''}" data-aipop title="AI check: suggested marks, mistakes and next steps (opens on the right)">🤖 AI check</button>
         <button class="btn sm wcchip ${wcOn?'primary':''}" id="wc_chip" data-wc title="Show which parts were counted" ${eeView.reader===false?'disabled':''}>📝 Word count</button>
         <span style="margin-left:auto;display:flex;gap:5px;align-items:center">
         <label class="btn sm" for="ee_upcur" style="cursor:pointer" title="Upload ${eeDoc==='rpf'?K.second[1]:K.work} (any format)">⬆</label><input type="file" id="ee_upcur" style="position:absolute;width:1px;height:1px;opacity:0">
@@ -5296,6 +5318,95 @@ function wcPanel(){
 }
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-wc]');if(!b)return;ev.preventDefault();ev.stopPropagation();
   if(!anActive()){toast('Switch the viewer to “Annotate” to count words');return;}wcOn=!wcOn;wcApply();});
+/* ----- AI check: a side panel with the AI's suggested marks, mistakes and next steps for the open file ----- */
+// Advice only: it is shown to you, never to the student, and never changes your checklist.
+// It asks the AI backend for a full review ("review" mode). If the backend doesn't have that mode yet, an IA falls back
+// to the existing IA marking mode, which gives marks and suggestions but no list of mistakes.
+let aiBusy=null;
+function aiOf(e,f){return (e.ai&&f&&e.ai[f.id])||null;}
+function aiCritBlock(){return EE_C.map(c=>`${c.id} ${c.name} (0-${c.max}): `+c.strands.map(s=>s.name).join('; ')).join('\n');}
+function aiPrompt(f){
+  const work=K.key==='ee'?'IB Diploma Extended Essay in Physics (4,000 words max)':'IB Diploma Physics Internal Assessment, the scientific investigation (3,000 words max)';
+  return `You are an experienced IB examiner helping a teacher check a student's ${f.kind==='rpf'?'Reflections on Planning and Progress Form':work}.
+Mark it against these criteria:\n${aiCritBlock()}\n
+Return JSON only, with this shape:
+{"summary":"2-3 sentences on the overall quality","status":"on track | needs work | at risk","criteria":[{"id":"A","band":0,"max":0,"comment":"why this mark, citing the work"}],
+"issues":[{"type":"physics error | calculation | units / sig figs | uncertainty | missing | structure | referencing | language | integrity","severity":"high | medium | low","quote":"exact short phrase copied from the work (max 12 words)","page":1,"text":"what is wrong and why"}],
+"strengths":["..."],"next":["most useful things for the student to do next"]}
+List up to 15 issues, most serious first. Quotes must be copied exactly from the text. Be specific and accurate; do not invent content.`;
+}
+async function aiFileText(){const {f,kind}=anCur;
+  if(kind==='pdf'){if(!wcRes())await wcStart();const r=wcCache[f.id];if(r&&r.blocks)return r.blocks.map(b=>(b.page?'[p.'+b.page+'] ':'')+b.text).join('\n');}
+  if(anCur.root)return anCur.root.innerText;return '';}
+async function aiBlobURL(f){const rec=await fileGet(f.id);if(!rec||!rec.blob)return null;return await new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=()=>res(null);fr.readAsDataURL(rec.blob);});}
+async function aiRun(){
+  if(!anActive()){toast('Switch the viewer to “Annotate” first');return;}
+  if(!aiEnabled()){aiSettingsModal();return;}
+  const {e,f}=anCur;if(aiBusy)return;aiBusy=f.id;aiPanel();
+  let res=null,how='review',err='';
+  try{const text=(await aiFileText()).replace(/\n{3,}/g,'\n\n').slice(0,90000);
+    if(text.trim().length<200)throw new Error('This file has almost no readable text (a scanned PDF?). Upload a text PDF or Word file.');
+    try{res=await aiExtract('review',{text:aiPrompt(f)+'\n\n=== STUDENT WORK ('+f.name+') ===\n'+text});}catch(x){err=x.message||String(x);}
+    if(!res||!Array.isArray(res.criteria)){
+      if(K.key==='ia'&&(/pdf|image/.test(f.type||'')||/\.(pdf|png|jpe?g)$/i.test(f.name))){
+        const img=await aiBlobURL(f);if(img){const r=await aiExtract('ia_assess',{image:img});
+          if(r&&Array.isArray(r.criteria)){how='ia_assess';res={summary:r.feedback||'',status:r.status,criteria:r.criteria.map((c,j)=>({id:(EE_C[j]||{}).id||c.name,band:c.band,max:c.max,comment:c.comment})),issues:(r.improvements||[]).map(t=>({type:'to improve',severity:'medium',text:t})),strengths:r.strengths||[],next:[],integrity:r.integrity};}}}
+      if(!res||!Array.isArray(res.criteria))throw new Error(err&&!/mode/i.test(err)?err:(K.key==='ee'?'Your AI backend doesn’t have the essay review yet. It needs one small update (see “Set up” in this panel).':'The AI could not read this file. Try a PDF version of the report.'));}
+    e.ai=e.ai||{};e.ai[f.id]={at:Date.now(),how,res};eeTouch(e);
+  }catch(x){toast(x.message||'AI check failed');e.ai=e.ai||{};e.ai[f.id]=Object.assign({},e.ai[f.id]||{},{err:x.message||String(x),errAt:Date.now()});}
+  aiBusy=null;if(anActive()&&anCur.f.id===f.id)aiPanel();
+}
+function aiFindQuote(q){if(!q||!anActive())return false;q=q.replace(/\s+/g,' ').trim().toLowerCase();if(q.length<4)return false;
+  const box=anCur.box;
+  if(anCur.kind==='pdf'){const r=wcCache[anCur.f.id];const b=r&&r.blocks&&r.blocks.find(b=>b.text.toLowerCase().includes(q.slice(0,40)));
+    const pg=b?box.querySelector('.anpage[data-p="'+b.page+'"]'):null;if(pg){pg.scrollIntoView({behavior:'smooth',block:'start'});
+      setTimeout(()=>{const sp=[...pg.querySelectorAll('.textLayer span')].find(s=>s.textContent.toLowerCase().includes(q.slice(0,18)));if(sp){sp.classList.add('aiflash');sp.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>sp.classList.remove('aiflash'),2600);}},700);return true;}
+    return false;}
+  const els=[...box.querySelectorAll('.andoc p,.andoc li,.andoc td,.andoc h1,.andoc h2,.andoc h3,.andoc h4,.andoc .wcl')];
+  const el=els.find(x=>x.textContent.replace(/\s+/g,' ').toLowerCase().includes(q.slice(0,40)));
+  if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('aiflash');setTimeout(()=>el.classList.remove('aiflash'),2600);return true;}return false;}
+function aiPanelHTML(){
+  if(!anActive())return `<div class="mini" style="padding:10px">Switch the viewer to <b>Annotate</b> and open a file to check it with AI.</div>`;
+  const {e,f}=anCur,a=aiOf(e,f),busy=aiBusy===f.id;
+  const head=`<div class="aip-file">${fileIcon(f)} <b>${esc(f.name)}</b>${eeVerOf(f)?` <span class="tag ${eeVerOf(f)==='Final'?'cat':'type'}">${eeVerOf(f)}</span>`:''}</div>`;
+  if(busy)return head+`<div class="aip-wait"><div class="spinner"></div><b>Reading the ${esc(K.work)}…</b><div class="mini">This takes 20–60 seconds for a full essay.</div></div>`;
+  if(!a||!a.res)return head+`<p class="mini" style="margin:8px 0">The AI reads this file and suggests marks for each criterion, lists mistakes (physics, calculations, units, uncertainties, missing parts, referencing) and the most useful next steps. Only you see it; it doesn't change your checklist.</p>
+    ${a&&a.err?`<div class="hintx" style="margin-bottom:8px">⚠ ${esc(a.err)}</div>`:''}<button class="btn primary" data-aido="run" style="width:100%">🤖 Check this file with AI</button>${aiSetupHTML(a)}`;
+  const r=a.res;
+  const crit=(r.criteria||[]).map((c,j)=>{const C=EE_C.find(x=>x.id===c.id)||EE_C[j];const mine=C?eeCFin(e,C):null;const max=+c.max||(C&&C.max)||0;const band=+c.band||0;
+    const diff=mine==null?'':Math.abs(mine-band)>=2?'far':mine!==band?'near':'same';
+    return `<div class="aip-c"><div class="aip-ch"><b>${esc(C?C.id+' · '+C.name:c.id)}</b><span class="aip-m">AI <b>${band}</b>/${max}${mine!=null?` · you <b>${mine}</b> <span class="aip-d ${diff}">${diff==='same'?'✓ same':diff==='near'?'±1':'check'}</span>`:''}</span></div>${c.comment?`<div class="mini">${esc(c.comment)}</div>`:''}</div>`;}).join('');
+  const tot=(r.criteria||[]).reduce((s,c)=>s+(+c.band||0),0),max=(r.criteria||[]).reduce((s,c)=>s+(+c.max||0),0)||K.total,myT=eeTotal(e);
+  const sev={high:0,medium:1,low:2};const iss=(r.issues||[]).slice().sort((x,y)=>(sev[x.severity]??1)-(sev[y.severity]??1));
+  return head+`<div class="aip-top"><span class="tag" style="font-weight:700">${esc((r.status||'').toUpperCase()||'AI VIEW')}</span><span class="aip-tot">AI <b>${tot}</b>/${max}</span>${myT&&myT.any?`<span class="aip-tot">You <b>${myT.t}</b>${myT.done?'':'+'}/${K.total}</span>`:''}</div>
+    ${r.summary?`<p class="aip-sum">${esc(r.summary)}</p>`:''}
+    <details open><summary>Suggested marks</summary>${crit}</details>
+    <details open><summary>${a.how==='ia_assess'?'To improve':'Mistakes & issues'} (${iss.length})</summary>${iss.map((x,j)=>`<div class="aip-i sev-${esc(x.severity||'medium')}"><div class="aip-ih"><span class="tag type">${esc(x.type||'issue')}</span>${x.page?`<span class="mini">p.${+x.page}</span>`:''}${x.quote?`<button type="button" class="btn sm ghost" data-aiq="${j}" title="Show in the file">↗ Find</button>`:''}</div>${x.quote?`<div class="aip-q">“${esc(x.quote)}”</div>`:''}<div>${esc(x.text||'')}</div></div>`).join('')||'<div class="mini">None listed.</div>'}</details>
+    ${(r.strengths||[]).length?`<details><summary>Strengths (${r.strengths.length})</summary><ul>${r.strengths.map(s=>`<li>${esc(s)}</li>`).join('')}</ul></details>`:''}
+    ${(r.next||[]).length?`<details><summary>Next steps (${r.next.length})</summary><ul>${r.next.map(s=>`<li>${esc(s)}</li>`).join('')}</ul></details>`:''}
+    ${r.integrity&&r.integrity.note?`<details><summary>Integrity impression</summary><div class="mini">${esc(r.integrity.note)}</div></details>`:''}
+    <div class="mini aip-foot">AI check ${fmtDate(new Date(a.at).toISOString().slice(0,10))} ${new Date(a.at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}${a.how==='ia_assess'?' · IA marking mode':''}. AI can be wrong: use it as a second opinion, not as the mark. Don't share it with the student.</div>
+    <div style="display:flex;gap:6px;margin-top:8px"><button class="btn sm" data-aido="run">↻ Check again</button><button class="btn sm ghost" data-aido="clear">Remove</button></div>${a.how==='ia_assess'?aiSetupHTML(a):''}`;
+}
+function aiSetupHTML(a){return `<details class="aip-setup"><summary>Set up · ${K.key==='ee'?'needed for essays':'for the full mistakes list'}</summary><div class="mini">The full review (marks, mistakes with quotes, next steps) uses a new <b>“review”</b> mode in your AI backend (the Cloudflare Worker behind “AI auto-extract”). ${K.key==='ia'?'Until it is added, IAs use the existing IA marking mode, which gives marks and suggestions but no list of mistakes.':'Until it is added, essays can’t be checked.'} Ask in chat for the update and paste your Worker’s code.</div></details>`;}
+function aiPanel(){
+  let p=$('#ai_panel');const inWs=!searchQ&&(view==='ee'||view==='ia')&&!!$('#ee_ckwrap');
+  document.querySelectorAll('[data-aipop]').forEach(b=>b.classList.toggle('primary',!!eeView.ai));
+  if(!eeView.ai||!inWs){if(p)p.remove();document.body.classList.remove('ai-open');return;}
+  if(!p){p=document.createElement('div');p.id='ai_panel';p.className='aip card';document.body.appendChild(p);
+    p.onclick=ev=>{const t=ev.target;
+      if(t.closest('[data-aimin]')){eeView.ai=eeView.ai==='min'?'open':'min';eeViewSave();aiPanel();return;}
+      if(t.closest('[data-aix]')){eeView.ai=false;eeViewSave();aiPanel();return;}
+      const d=t.closest('[data-aido]');if(d){if(d.dataset.aido==='run')aiRun();else if(d.dataset.aido==='clear'&&anActive()){const {e,f}=anCur;if(e.ai)delete e.ai[f.id];eeTouch(e);aiPanel();}return;}
+      const q=t.closest('[data-aiq]');if(q&&anActive()){const a=aiOf(anCur.e,anCur.f);const x=a&&a.res&&(a.res.issues||[]).slice().sort((x,y)=>({high:0,medium:1,low:2}[x.severity]??1)-({high:0,medium:1,low:2}[y.severity]??1))[+q.dataset.aiq];
+        if(x&&!aiFindQuote(x.quote))toast('Couldn’t find that phrase in the file'+(x.page?' (look on p.'+x.page+')':''));}};}
+  const min=eeView.ai==='min';p.classList.toggle('min',min);document.body.classList.toggle('ai-open',!min);
+  const st=p.querySelector('.aip-b');const keep=st?st.scrollTop:0;
+  p.innerHTML=`<div class="aip-h"><b>🤖 AI check</b><span style="margin-left:auto;display:flex;gap:2px"><button type="button" class="x" data-aimin title="${min?'Expand':'Collapse'}">${min?'‹':'›'}</button><button type="button" class="x" data-aix title="Close">×</button></span></div><div class="aip-b">${aiPanelHTML()}</div>`;
+  const nb=p.querySelector('.aip-b');if(nb&&keep)nb.scrollTop=keep;
+}
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-aipop]');if(!b)return;ev.preventDefault();ev.stopPropagation();
+  eeView.ai=eeView.ai&&eeView.ai!=='min'?false:'open';eeViewSave();aiPanel();});
 async function anRender(box,e,f,u){
   const kind=anKindOf(f);anCur={e,f,box,kind,pages:[],root:null};anSel=null;anHideTool();
   box.classList.add('anbox');box.innerHTML='<div class="anloading">Opening '+esc(f.name)+'…</div>';
@@ -5312,7 +5423,7 @@ async function anRender(box,e,f,u){
       const pg=$('#ee_pgof');if(pg)pg.textContent='';
     }
   }catch(x){box.innerHTML=`<div class="eevdrop"><h3>Couldn't open this file for commenting</h3><p>${esc(x.message||'')}</p><p>Switch to “Chrome viewer”, or download it.</p></div>`;anCur=null;return;}
-  anPaint();anBindBox(box);try{wcStart();}catch(x){console.error(x);}
+  anPaint();anBindBox(box);try{wcStart();}catch(x){console.error(x);}try{aiPanel();}catch(x){}
 }
 async function anRenderPdf(box,f,u){
   const lib=await loadPdfJs();
