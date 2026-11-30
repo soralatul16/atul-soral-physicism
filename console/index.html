@@ -5186,12 +5186,17 @@ function wcClassify(blocks,bodyFs,fkind){
   const first=blocks.findIndex(b=>wcIsHead(b,bodyFs)&&WC_START.test(b.text));
   let mode=first>0&&((blocks[first].page||0)<=3)&&first<blocks.length*0.35?'front':'body';
   if(fkind==='rpf')mode='body';
-  blocks.forEach(b=>{const t=b.text;b.words=wcWords(t);b.cw=0;b.inc=false;b.why='';const head=wcIsHead(b,bodyFs);
+  // References / appendices only start after the last main section (introduction, conclusion, evaluation, discussion),
+  // so an "Appendix" or "References" line in the contents or the body can't switch off the rest of the essay.
+  const MAIN=/^(\d+(\.\d+)*\.?\s*)?(introduction|conclusions?|evaluation|discussion|concluding)\b/i;
+  let lastMain=-1;blocks.forEach((b,j)=>{if(MAIN.test(b.text)&&wcIsHead(b,bodyFs))lastMain=j;});
+  blocks.forEach((b,j)=>{const t=b.text;b.words=wcWords(t);b.cw=0;b.inc=false;b.why='';const head=wcIsHead(b,bodyFs);
     if(b.hf){b.why='Header / footer / page number';return;}
-    if(mode==='toc'&&(WC_TOCLINE.test(t)||!head)){b.why='Contents page';return;}
+    if(mode==='toc'&&(WC_TOCLINE.test(t)||!head||WC_REFS.test(t)||WC_APPX.test(t))){b.why='Contents page';return;}
     if(head){
-      if(WC_REFS.test(t))mode='refs';else if(WC_APPX.test(t))mode='appx';else if(WC_TOC.test(t))mode='toc';
-      else if(mode==='toc')mode='body';else if(mode==='front'&&WC_START.test(t))mode='body';
+      const tail=j>lastMain;
+      if(tail&&WC_REFS.test(t))mode='refs';else if(tail&&WC_APPX.test(t))mode='appx';else if(WC_TOC.test(t))mode='toc';
+      else if(mode==='toc'||((mode==='refs'||mode==='appx')&&!tail))mode='body';else if(mode==='front'&&WC_START.test(t))mode='body';
       b.why=mode==='front'?'Title page / front matter':mode==='refs'?'References / bibliography':mode==='appx'?'Appendix':mode==='toc'?'Contents page':'Heading';return;}
     if(mode==='front'){b.why='Title page / front matter';return;}
     if(mode==='refs'){b.why='References / bibliography';return;}
@@ -5307,6 +5312,7 @@ function wcPanel(){
     <div class="wcp-n ${over>0?'over':''}"><b>${t.n.toLocaleString()}</b> <span>/ ${lim.toLocaleString()} words</span></div>
     <div class="wcp-bar"><span style="width:${Math.min(100,Math.round(t.n/lim*100))}%"></span></div>
     <div class="mini" style="margin:4px 0 6px">${over>0?`<b style="color:var(--crit)">${over.toLocaleString()} words over the limit</b>`:`${(-over).toLocaleString()} words under the limit`}${r.stated?` · student wrote <b>${r.stated.toLocaleString()}</b>${Math.abs(r.stated-t.n)>Math.max(50,t.n*0.05)?' <span style="color:var(--warn)">(check)</span>':''}`:''}</div>
+    ${r.stated&&t.n<r.stated*0.5?`<div class="hintx" style="margin:0 0 6px">This is much lower than the student's own count. Some of the essay may be marked “not counted” by mistake: click those parts to count them.</div>`:''}
     <div class="wcp-leg"><span class="wcsw in"></span>Counted <span class="wcsw out"></span>Not counted</div>
     ${by.length||cit?`<div class="angrp" style="margin-top:8px">Not counted</div><table class="wcp-t">${by.map(([k,v])=>`<tr><td>${esc(k)}</td><td>${v.toLocaleString()}</td></tr>`).join('')}${cit?`<tr><td>Citations in the text</td><td>${cit.toLocaleString()}</td></tr>`:''}</table>`:''}
     <div class="mini" style="margin-top:8px">${esc(rules)}</div>
