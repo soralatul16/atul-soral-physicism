@@ -1622,7 +1622,7 @@ function renderStudents(){
   let list=state.ias.slice();
   if(stuGrade!=='all')list=list.filter(i=>i.grade===stuGrade);
   if(stuBlock!=='all')list=list.filter(i=>(i.block||'')===stuBlock);
-  if(stuHL!=='all'&&(stuGrade==='all'||isDP(stuGrade)))list=list.filter(i=>(i.hl||'')===stuHL);
+  if(stuHL!=='all')list=list.filter(i=>!isDP(i.grade)||(i.hl||'')===stuHL);   // HL/SL only narrows DP students; Grade 9/10 always stay
   if(stuTeacher!=='all')list=list.filter(i=>(i.supervisor||'')===stuTeacher);
   if(stuEE==='ee')list=list.filter(i=>i.ee);
   else if(stuEE==='non')list=list.filter(i=>!i.ee);
@@ -1636,7 +1636,7 @@ function renderStudents(){
   const iaAssessed=list.filter(i=>iaTotalOf(i)!=null);
   const iaUrgentN=list.filter(iaUrgent).length;
   const iaAvg=iaAssessed.length?Math.round(iaAssessed.reduce((s,i)=>s+iaTotalOf(i),0)/iaAssessed.length):null;
-  const chips=['all',...GRADES].map(g=>`<button class="filt ${stuGrade===g?'active':''}" data-sgr="${g}">${g==='all'?'All classes':g.replace('Grade ','Gr ')}</button>`).join('');
+  const chips=['all',...GRADES].map(g=>`<button class="filt ${stuGrade===g?'active':''}" data-sgr="${g}">${g==='all'?'All classes · '+state.ias.length:g.replace('Grade ','Gr ')+' · '+state.ias.filter(i=>i.grade===g).length}</button>`).join('');
   // HL/SL counts respect every active filter EXCEPT the HL/SL sub-filter, so they reflect the chosen grade.
   const scope=state.ias.filter(i=>
     (stuGrade==='all'||i.grade===stuGrade)&&
@@ -1654,7 +1654,7 @@ function renderStudents(){
     ${blockNames.length?`<select id="stu_block" style="${SEL}"><option value="all"${stuBlock==='all'?' selected':''}>All batches</option>${blockNames.map(b=>`<option ${b===stuBlock?'selected':''}>${esc(b)}</option>`).join('')}</select>`:''}
     ${(stuGrade==='all'||isDP(stuGrade))?`<select id="stu_hl" style="${SEL}"><option value="all"${stuHL==='all'?' selected':''}>All levels (DP)</option><option${stuHL==='HL'?' selected':''}>HL</option><option${stuHL==='SL'?' selected':''}>SL</option></select>`:''}
     <select id="stu_teacher" style="${SEL}"><option value="all">${stuTeacher==='all'?'All teachers':'All teachers'}</option>${teacherNames.map(n=>`<option ${n===stuTeacher?'selected':''}>${esc(n)}</option>`).join('')}</select>
-    <select id="stu_ee" style="${SEL}"><option value="all"${stuEE==='all'?' selected':''}>IA & EE</option><option value="ee"${stuEE==='ee'?' selected':''}>EE students</option><option value="non"${stuEE==='non'?' selected':''}>No EE</option></select>
+    <select id="stu_ee" style="${SEL}"><option value="all"${stuEE==='all'?' selected':''}>All students (EE or not)</option><option value="ee"${stuEE==='ee'?' selected':''}>EE students</option><option value="non"${stuEE==='non'?' selected':''}>No EE</option></select>
     <select id="stu_task" style="${SEL}"><option value="all"${stuTask==='all'?' selected':''}>Any tasks</option><option value="with"${stuTask==='with'?' selected':''}>Has open tasks</option><option value="none"${stuTask==='none'?' selected':''}>No open tasks</option></select>
     ${filtersActive?'<button class="btn sm" data-sclearf>Clear filters</button>':''}
   </div>`;
@@ -3888,7 +3888,7 @@ function bind(){
   document.querySelectorAll('[data-staffdown]').forEach(b=>b.onclick=e=>{e.stopPropagation();moveStaff(b.dataset.staffdown,1);});
   document.querySelectorAll('[data-addslot]').forEach(b=>b.onclick=e=>{e.stopPropagation();addSlot(b.dataset.addslot);});
   document.querySelectorAll('[data-staffgo]').forEach(c=>c.onclick=()=>go('teachers'));
-  document.querySelectorAll('[data-sgr]').forEach(b=>b.onclick=()=>{stuGrade=b.dataset.sgr;if(stuGrade!=='all'&&!isDP(stuGrade))stuHL='all';render();});
+  document.querySelectorAll('[data-sgr]').forEach(b=>b.onclick=()=>{stuGrade=b.dataset.sgr;if(stuGrade==='all'||!isDP(stuGrade))stuHL='all';render();});
   {const b=$('#stu_block');if(b)b.onchange=()=>{stuBlock=b.value;render();}}
   {const h=$('#stu_hl');if(h)h.onchange=()=>{stuHL=h.value;render();}}
   {const t=$('#stu_teacher');if(t)t.onchange=()=>{stuTeacher=t.value;render();}}
