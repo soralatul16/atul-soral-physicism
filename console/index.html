@@ -1574,6 +1574,9 @@ function studentRow(i){
     <td style="${TD};text-align:right"><button class="row-del" data-sdel2="${i.id}" title="Delete student"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg></button></td>
   </tr>`;
 }
+// The Students search box has its own text (not the top search bar, which opens a separate results page).
+let stuQ='';
+const stuHit=(i,q)=>{if(!q)return true;const h=[i.student,i.sid,i.block,i.supervisor,i.grade,i.hl].filter(Boolean).join(' ').toLowerCase();return q.split(/\s+/).every(w=>h.includes(w));};
 function renderStudents(){
   let list=state.ias.slice();
   if(stuGrade!=='all')list=list.filter(i=>i.grade===stuGrade);
@@ -1585,8 +1588,8 @@ function renderStudents(){
   const hasOpenTask=i=>state.tasks.some(t=>t.student===i.student&&t.status!=='done');
   if(stuTask==='with')list=list.filter(hasOpenTask);
   else if(stuTask==='none')list=list.filter(i=>!hasOpenTask(i));
-  const q=(searchQ||'').toLowerCase();
-  if(q)list=list.filter(i=>(i.student||'').toLowerCase().includes(q)||(i.sid||'').toLowerCase().includes(q)||(i.block||'').toLowerCase().includes(q));
+  const q=(stuQ||'').toLowerCase().trim();
+  if(q)list=list.filter(i=>stuHit(i,q));
   list.sort((a,b)=>(a.grade||'').localeCompare(b.grade||'')||(a.student||'').localeCompare(b.student||''));
   if(iaSortMark)list.sort((a,b)=>((iaTotalOf(a)==null?999:iaTotalOf(a))-(iaTotalOf(b)==null?999:iaTotalOf(b)))||((b.flagged?1:0)-(a.flagged?1:0)));
   const iaAssessed=list.filter(i=>iaTotalOf(i)!=null);
@@ -1600,7 +1603,7 @@ function renderStudents(){
     (stuTeacher==='all'||(i.supervisor||'')===stuTeacher)&&
     (stuEE==='all'||(stuEE==='ee'?i.ee:!i.ee))&&
     (stuTask==='all'||(stuTask==='with'?hasOpenTask(i):!hasOpenTask(i)))&&
-    (!q||((i.student||'').toLowerCase().includes(q)||(i.sid||'').toLowerCase().includes(q)||(i.block||'').toLowerCase().includes(q))));
+    stuHit(i,q));
   const byHL=h=>scope.filter(i=>i.hl===h).length;
   const teacherNames=Array.from(new Set(state.ias.map(i=>i.supervisor).filter(Boolean))).sort();
   const blockNames=Array.from(new Set(state.ias.map(i=>i.block).filter(Boolean))).sort();
@@ -1633,7 +1636,7 @@ function renderStudents(){
     <button class="btn" data-simport>Import list</button>
   </div>
   <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px">${chips}</div>
-  <div class="fld" style="margin-bottom:10px"><input id="stu_q" placeholder="Search name, ID or block…" value="${esc(searchQ||'')}"></div>
+  <div class="fld" style="margin-bottom:10px"><input id="stu_q" type="search" autocomplete="off" placeholder="🔍 Search name, ID, block or teacher…  (Esc clears)" value="${esc(stuQ)}"></div>
   ${filterBar}
   <div class="tiles" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:14px">
     ${tile('up',list.length,'Students shown')}
@@ -3848,7 +3851,7 @@ function bind(){
   {const t=$('#stu_teacher');if(t)t.onchange=()=>{stuTeacher=t.value;render();}}
   {const ee=$('#stu_ee');if(ee)ee.onchange=()=>{stuEE=ee.value;render();}}
   {const k=$('#stu_task');if(k)k.onchange=()=>{stuTask=k.value;render();}}
-  document.querySelectorAll('[data-sclearf]').forEach(b=>b.onclick=()=>{stuGrade='all';stuHL='all';stuTeacher='all';stuTask='all';stuEE='all';stuBlock='all';searchQ='';render();});
+  document.querySelectorAll('[data-sclearf]').forEach(b=>b.onclick=()=>{stuGrade='all';stuHL='all';stuTeacher='all';stuTask='all';stuEE='all';stuBlock='all';stuQ='';render();});
   document.querySelectorAll('[data-sortmark]').forEach(b=>b.onclick=()=>{iaSortMark=!iaSortMark;render();});
   document.querySelectorAll('[data-saddnew]').forEach(b=>b.onclick=()=>iaModal());
   document.querySelectorAll('[data-simport]').forEach(b=>b.onclick=()=>importStudentsModal());
@@ -3857,7 +3860,7 @@ function bind(){
   {const sa=$('#scheckall');if(sa)sa.onchange=()=>{document.querySelectorAll('[data-scheck]').forEach(cb=>{if(sa.checked)stuSel.add(cb.dataset.scheck);else stuSel.delete(cb.dataset.scheck);});render();};}
   document.querySelectorAll('[data-bulk]').forEach(b=>b.onclick=()=>{const a=b.dataset.bulk;if(a==='delete')bulkStudentDelete();else if(a==='clear'){stuSel.clear();render();}else bulkFieldModal(a);});
   document.querySelectorAll('[data-sdel2]').forEach(b=>b.onclick=e=>{e.stopPropagation();const i=state.ias.find(x=>x.id===b.dataset.sdel2);if(i&&confirm('Delete '+i.student+'? This removes their record, files, IA and mentor/CAS logs.')){state.ias=state.ias.filter(x=>x.id!==b.dataset.sdel2);save();refreshBadges();render();}});
-  {const sq=$('#stu_q');if(sq)sq.oninput=()=>{searchQ=sq.value;render();const n=$('#stu_q');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length);}};}
+  {const sq=$('#stu_q');if(sq){sq.oninput=()=>{const pos=sq.selectionStart;stuQ=sq.value;render();const n=$('#stu_q');if(n){n.focus();try{n.setSelectionRange(pos,pos);}catch(x){}}};sq.onkeydown=ev=>{if(ev.key==='Escape'&&stuQ){stuQ='';render();const n=$('#stu_q');if(n)n.focus();}};}}
   document.querySelectorAll('[data-ogr]').forEach(b=>b.onclick=()=>{outlineGrade=b.dataset.ogr;render();});
   document.querySelectorAll('[data-oupload]').forEach(b=>b.onclick=()=>smartCaptureModal({ins:'Make a course outline sheet for '+outlineGrade}));
   document.querySelectorAll('[data-ostart]').forEach(b=>b.onclick=()=>{outlineFor(b.dataset.ostart,true);save();render();});
@@ -4184,7 +4187,7 @@ function eeFiltered(){
   else if(eeFilter!=='all'&&eeFilter!=='none')l=l.filter(e=>eeStatus(e).k===eeFilter);
   if(eeSupF!=='all')l=l.filter(e=>(e.supervisor||'')===eeSupF);
   if(K.dpOnly){l=l.filter(e=>{const i=eeStudent(e);return !i||(eeGradeF==='all'||i.grade===eeGradeF)&&(eeBlockF==='all'||(i.block||'')===eeBlockF);});}
-  const q=(searchQ||'').toLowerCase();
+  const q=(stuQ||'').toLowerCase().trim();
   if(q)l=l.filter(e=>JSON.stringify([eeName(e),e.title,e.rq,e.code,e.supervisor]).toLowerCase().includes(q));
   return l.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
 }
