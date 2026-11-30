@@ -540,6 +540,7 @@
   .aip-ih{display:flex;gap:6px;align-items:center;margin-bottom:3px}.aip-ih button{margin-left:auto}
   .aip-q{font-style:italic;color:var(--ink-soft);font-size:12px;margin-bottom:2px}
   .aip ul{margin:4px 0;padding-left:18px}.aip-foot{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+  .aip-dia{margin-top:10px;background:var(--surface-2);border-radius:8px;padding:6px 9px!important}.aip-dia summary{font-weight:700;color:var(--brand);font-size:12.5px}
   .aip-setup{margin-top:10px}.aip-setup summary{font-weight:600;color:var(--brand);font-size:12.5px}
   .aiflash{background:rgba(243,198,74,.55)!important;outline:2px solid #f3c64a;border-radius:3px;transition:background .3s}
   @media(max-width:1100px){body.ai-open .eewrap,body.ai-open #view{padding-right:0}}
@@ -2417,9 +2418,11 @@ async function aiExtract(mode,payload){
   if(payload){if(payload.image)body.image=payload.image;if(payload.text)body.text=payload.text;}
   const attempt=()=>fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   let res=await attempt();
-  // Retry transient server errors (overloaded / bad gateway / rate limit) with backoff.
-  for(let i=0;i<2&&(res.status===429||res.status===500||res.status===502||res.status===503);i++){
-    await new Promise(r=>setTimeout(r,i===0?4000:9000));
+  // Retry transient server errors (overloaded / bad gateway / rate limit) with backoff. Long reviews get more tries.
+  const waits=mode==='review'||mode==='ia_assess'?[5000,12000,25000]:[4000,9000];
+  for(let i=0;i<waits.length&&(res.status===429||res.status===500||res.status===502||res.status===503);i++){
+    try{toast('The AI is busy, trying again ('+(i+2)+' of '+(waits.length+1)+')…');}catch(x){}
+    await new Promise(r=>setTimeout(r,waits[i]));
     res=await attempt();
   }
   if(!res.ok){let m='AI request failed ('+res.status+').';try{const j=await res.json();if(j&&j.error)m=j.error;}catch(e){}
@@ -5377,7 +5380,7 @@ function aiPanelHTML(){
   const head=`<div class="aip-file">${fileIcon(f)} <b>${esc(f.name)}</b>${eeVerOf(f)?` <span class="tag ${eeVerOf(f)==='Final'?'cat':'type'}">${eeVerOf(f)}</span>`:''}</div>`;
   if(busy)return head+`<div class="aip-wait"><div class="spinner"></div><b>Reading the ${esc(K.work)}…</b><div class="mini">This takes 20–60 seconds for a full essay.</div></div>`;
   if(!a||!a.res)return head+`<p class="mini" style="margin:8px 0">The AI reads this file and suggests marks for each criterion, lists mistakes (physics, calculations, units, uncertainties, missing parts, referencing) and the most useful next steps. Only you see it; it doesn't change your checklist.</p>
-    ${a&&a.err?`<div class="hintx" style="margin-bottom:8px">⚠ ${esc(a.err)}</div>`:''}<button class="btn primary" data-aido="run" style="width:100%">🤖 Check this file with AI</button>${aiSetupHTML(a)}`;
+    ${a&&a.err?`<div class="hintx" style="margin-bottom:8px">⚠ ${esc(a.err)}</div>`:''}<button class="btn primary" data-aido="run" style="width:100%">🤖 Check with my AI service</button>${aiDiaHTML(!!(a&&a.err))}${aiSetupHTML(a)}`;
   const r=a.res;
   const crit=(r.criteria||[]).map((c,j)=>{const C=EE_C.find(x=>x.id===c.id)||EE_C[j];const mine=C?eeCFin(e,C):null;const max=+c.max||(C&&C.max)||0;const band=+c.band||0;
     const diff=mine==null?'':Math.abs(mine-band)>=2?'far':mine!==band?'near':'same';
@@ -5391,8 +5394,32 @@ function aiPanelHTML(){
     ${(r.strengths||[]).length?`<details><summary>Strengths (${r.strengths.length})</summary><ul>${r.strengths.map(s=>`<li>${esc(s)}</li>`).join('')}</ul></details>`:''}
     ${(r.next||[]).length?`<details><summary>Next steps (${r.next.length})</summary><ul>${r.next.map(s=>`<li>${esc(s)}</li>`).join('')}</ul></details>`:''}
     ${r.integrity&&r.integrity.note?`<details><summary>Integrity impression</summary><div class="mini">${esc(r.integrity.note)}</div></details>`:''}
-    <div class="mini aip-foot">AI check ${fmtDate(new Date(a.at).toISOString().slice(0,10))} ${new Date(a.at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}${a.how==='ia_assess'?' · IA marking mode':''}. AI can be wrong: use it as a second opinion, not as the mark. Don't share it with the student.</div>
-    <div style="display:flex;gap:6px;margin-top:8px"><button class="btn sm" data-aido="run">↻ Check again</button><button class="btn sm ghost" data-aido="clear">Remove</button></div>${a.how==='ia_assess'?aiSetupHTML(a):''}`;
+    <div class="mini aip-foot">AI check ${fmtDate(new Date(a.at).toISOString().slice(0,10))} ${new Date(a.at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}${a.how==='ia_assess'?' · IA marking mode':a.how==='dia'?' · from Dia':''}. AI can be wrong: use it as a second opinion, not as the mark. Don't share it with the student.</div>
+    <div style="display:flex;gap:6px;margin-top:8px"><button class="btn sm" data-aido="run">↻ Check again</button><button class="btn sm ghost" data-aido="clear">Remove</button></div>${aiDiaHTML(false)}${a.how==='ia_assess'?aiSetupHTML(a):''}`;
+}
+// Check with Dia: the page can't open Dia's chat itself, so it copies a ready request (instructions + the student's text)
+// for you to paste into the Dia chat, and reads Dia's answer back when you paste it here.
+function aiDiaHTML(open){return `<details class="aip-dia" ${open?'open':''}><summary>🧭 Check with Dia instead (no Google limits)</summary>
+  <ol class="mini" style="padding-left:16px;margin:6px 0"><li>Click <b>Copy request for Dia</b>.</li><li>Open the Dia chat beside this tab (Dia's chat button), paste, and send.</li><li>Copy Dia's whole answer, paste it below and click <b>Show in panel</b>.</li></ol>
+  <button type="button" class="btn sm primary" data-aido="diacopy" style="width:100%">📋 Copy request for Dia</button>
+  <textarea id="aip_paste" rows="4" placeholder="Paste Dia's answer here…" style="width:100%;margin-top:8px;font:inherit;font-size:12.5px;border:1px solid var(--line-strong);border-radius:8px;padding:6px 8px"></textarea>
+  <button type="button" class="btn sm" data-aido="diapaste" style="width:100%;margin-top:6px">Show in panel</button></details>`;}
+async function aiDiaCopy(){
+  if(!anActive())return;const f=anCur.f;let text='';
+  try{text=(await aiFileText()).replace(/\n{3,}/g,'\n\n');}catch(x){}
+  if(text.trim().length<200){toast('This file has almost no readable text (a scanned PDF?). Attach the file in the Dia chat instead.');}
+  const req=aiPrompt(f).replace('Return JSON only, with this shape:','At the end of your answer, give the result as JSON in one ```json code block, with this shape:')+
+    `\n\nBefore the JSON you may explain briefly. Use the student's exact words for "quote".\n\n=== STUDENT WORK (${f.name}, ${eeName(anCur.e)}) ===\n`+text.slice(0,120000);
+  try{await navigator.clipboard.writeText(req);toast('Copied. Paste it into the Dia chat and send.');}
+  catch(x){const ta=$('#aip_paste');if(ta){ta.value=req;ta.select();}toast('Copy blocked: the request is in the box below. Press ⌘C to copy it, then clear the box.');}
+}
+function aiDiaPaste(){
+  const ta=$('#aip_paste');const s=(ta&&ta.value||'').trim();if(!s){toast('Paste Dia\'s answer first');return;}
+  let j=null;const blocks=[...s.matchAll(/```(?:json)?\s*([\s\S]*?)```/gi)].map(m=>m[1]);
+  const cands=blocks.length?blocks.reverse():[s.slice(s.indexOf('{'),s.lastIndexOf('}')+1)];
+  for(const c of cands){try{const o=JSON.parse(c);if(o&&Array.isArray(o.criteria)){j=o;break;}}catch(x){}}
+  if(!j){toast('Couldn\'t find the marks in that text. Paste Dia\'s whole answer, including the ```json block.');return;}
+  const {e,f}=anCur;e.ai=e.ai||{};e.ai[f.id]={at:Date.now(),how:'dia',res:j};eeTouch(e);aiPanel();toast('Dia\'s check is in the panel');
 }
 function aiSetupHTML(a){return `<details class="aip-setup"><summary>Set up · ${K.key==='ee'?'needed for essays':'for the full mistakes list'}</summary><div class="mini">The full review (marks, mistakes with quotes, next steps) uses a new <b>“review”</b> mode in your AI backend (the Cloudflare Worker behind “AI auto-extract”). ${K.key==='ia'?'Until it is added, IAs use the existing IA marking mode, which gives marks and suggestions but no list of mistakes.':'Until it is added, essays can’t be checked.'} Ask in chat for the update and paste your Worker’s code.</div></details>`;}
 function aiPanel(){
@@ -5403,7 +5430,7 @@ function aiPanel(){
     p.onclick=ev=>{const t=ev.target;
       if(t.closest('[data-aimin]')){eeView.ai=eeView.ai==='min'?'open':'min';eeViewSave();aiPanel();return;}
       if(t.closest('[data-aix]')){eeView.ai=false;eeViewSave();aiPanel();return;}
-      const d=t.closest('[data-aido]');if(d){if(d.dataset.aido==='run')aiRun();else if(d.dataset.aido==='clear'&&anActive()){const {e,f}=anCur;if(e.ai)delete e.ai[f.id];eeTouch(e);aiPanel();}return;}
+      const d=t.closest('[data-aido]');if(d){if(d.dataset.aido==='diacopy'){aiDiaCopy();return;}if(d.dataset.aido==='diapaste'){aiDiaPaste();return;}if(d.dataset.aido==='run')aiRun();else if(d.dataset.aido==='clear'&&anActive()){const {e,f}=anCur;if(e.ai)delete e.ai[f.id];eeTouch(e);aiPanel();}return;}
       const q=t.closest('[data-aiq]');if(q&&anActive()){const a=aiOf(anCur.e,anCur.f);const x=a&&a.res&&(a.res.issues||[]).slice().sort((x,y)=>({high:0,medium:1,low:2}[x.severity]??1)-({high:0,medium:1,low:2}[y.severity]??1))[+q.dataset.aiq];
         if(x&&!aiFindQuote(x.quote))toast('Couldn’t find that phrase in the file'+(x.page?' (look on p.'+x.page+')':''));}};}
   const min=eeView.ai==='min';p.classList.toggle('min',min);document.body.classList.toggle('ai-open',!min);
