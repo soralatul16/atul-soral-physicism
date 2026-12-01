@@ -2964,16 +2964,17 @@ function localCaptureReview(raw,ins,ctx){
       <select data-lrkind="${k}"><option value="task"${it.kind!=='reminder'?' selected':''}>Task</option><option value="reminder"${it.kind==='reminder'?' selected':''}>Reminder</option></select>
     </div>`).join('');
   modal(`
-    <div class="modal-head"><h3>${r.items.length} item${r.items.length>1?'s':''} found</h3><button class="x" data-close>×</button></div>
+    <div class="modal-head"><h3>${r.items.length} item${r.items.length!==1?'s':''} found${gmAtt?' · '+gmAtt.names.length+' attachment'+(gmAtt.names.length!==1?'s':''):''}</h3><button class="x" data-close>×</button></div>
     <div class="modal-body">
       ${r.subject?`<p class="mini" style="margin:0">Email: <b>${esc(r.subject)}</b></p>`:''}
       <p class="mini" style="margin:0">Read on this device, no AI used. Untick anything you do not want, fix the wording or dates, then add.</p>
-      <div>${rows}</div>
+      <div>${rows}</div>${gmAttHTML(raw)}
     </div>
     <div class="modal-foot" style="flex-wrap:wrap"><button class="btn" id="lr_mom" style="margin-right:auto">📋 These are meeting minutes</button>${aiEnabled()?'<button class="btn" id="lr_ai">✨ Read with AI instead</button>':''}<button class="btn" data-close>Cancel</button><button class="btn primary" id="lr_add">Add selected</button></div>`);
+  gmRedraw();
   $('#lr_mom').onclick=()=>{closeModal();fileMeetingFromText(raw,ins);};
   const q=(a,k)=>document.querySelector('['+a+'="'+k+'"]');
-  $('#lr_add').onclick=()=>{let n=0,f=0;const bid='b'+uid();
+  $('#lr_add').onclick=async()=>{let n=0,f=0;const bid='b'+uid();const am=await gmSave(raw);
     r.items.forEach((it,k)=>{const cb=q('data-lrk',k);if(!cb||!cb.checked)return;
       const title=(q('data-lrt',k).value||'').trim();if(!title)return;
       const due=q('data-lrd',k).value||null,kind=q('data-lrkind',k).value;
@@ -2981,24 +2982,96 @@ function localCaptureReview(raw,ins,ctx){
       if(dup){dup.reminders=dup.reminders||[];dup.reminders.push({text:it.src.slice(0,300),at:todayISO()});if(dup.kind==='task'||!dup.kind)dup.kind='both';f++;return;}
       state.tasks.push({id:uid(),batchId:bid,status:'open',createdAt:Date.now()+k,title,kind,reminders:[],type:it.type||'Task',category:it.category||'',audience:it.audience||'',grade:it.grade||'',teacher:it.teacher||'',
         hat:it.hat||'Coordinator',notes:(r.full||'').slice(0,2000),priority:it.priority||'normal',subject:'Physics',assignedBy:'Atul Soral',due,recurring:null});n++;});
-    if(!n&&!f){toast('Nothing selected');return;}
+    if(!n&&!f&&!am){toast('Nothing selected');return;}
     save();refreshBadges();closeModal();render();
-    toast((n?n+' added':'')+(n&&f?' · ':'')+(f?f+' added as a reminder on an existing task':''));
+    toast([n?n+' added':'',f?f+' added as a reminder on an existing task':'',am].filter(Boolean).join(' · '));
   };
   if($('#lr_ai'))$('#lr_ai').onclick=()=>{closeModal();runRouteWith(raw,ins,ctx.image||null,ctx.fileName||'','',true);};
 }
-// Bookmark button: select an email's text in Gmail, click it, and the console opens with the items ready to add.
+// Bookmark button: in Gmail, open an email (or select part of it), click it, and the console opens with the items
+// ready to add — and the email's attachments ready to file. Text is read on your device; no AI is used.
 function captureButtonModal(){
-  const base=location.origin+location.pathname;
-  const js=`javascript:(function(){var t=String(window.getSelection()||'').trim();if(!t){alert('Select the email text first, then click this button.');return;}window.open('${base}#cap='+encodeURIComponent(t.slice(0,8000)),'_blank');})();`;
+  const base=location.origin+location.pathname,org=location.origin;
+  const js=`javascript:(function(){var B='${base}',O='${org}';var t=String(window.getSelection()||'').trim();var bs=document.querySelectorAll('.a3s');var body=bs.length?bs[bs.length-1]:null;if(!t&&body)t=body.innerText.trim();var s=(document.querySelector('h2.hP')||{}).innerText||'';var att=[],seen={};document.querySelectorAll('[download_url]').forEach(function(e){var d=e.getAttribute('download_url')||'';var i=d.indexOf(':'),j=d.indexOf(':',i+1);if(i<0||j<0)return;var u=d.slice(j+1);if(seen[u])return;seen[u]=1;att.push({type:d.slice(0,i),name:d.slice(i+1,j),url:u});});if(!att.length)document.querySelectorAll('a[href*="view=att"]').forEach(function(a){if(seen[a.href])return;seen[a.href]=1;var n=(a.getAttribute('aria-label')||a.innerText||'attachment').replace('Download attachment','').trim();att.push({type:'',name:n,url:a.href});});if(!t&&!att.length){alert('Open an email first (or select its text), then click this button.');return;}var w=window.open(B+'#capx='+encodeURIComponent(JSON.stringify({t:t.slice(0,8000),s:s,names:att.map(function(a){return a.name;})})),'_blank');if(!att.length||!w)return;var files=[],fail=[],done=false,ready=false,sent=false;function send(){if(done&&ready&&!sent){sent=true;w.postMessage({aspAtt:files,aspFail:fail},O);}}window.addEventListener('message',function(e){if(e.origin===O&&e.data==='asp-ready'){ready=true;send();}});Promise.all(att.map(function(a){return fetch(a.url,{credentials:'include'}).then(function(r){if(!r.ok)throw 0;return r.blob();}).then(function(b){if(b.type.indexOf('text/html')===0&&!/html?$/i.test(a.name))throw 0;files.push({name:a.name,type:a.type||b.type,blob:b});}).catch(function(){fail.push(a.name);});})).then(function(){done=true;send();});})();`;
   modal(`
     <div class="modal-head"><h3>One-click capture from Gmail</h3><button class="x" data-close>×</button></div>
     <div class="modal-body">
-      <p class="mini" style="margin:0">Drag this button onto your bookmarks bar once:</p>
+      <p class="mini" style="margin:0">Drag this button onto your bookmarks bar once (if you added the old one, delete it and drag this new one):</p>
       <p style="margin:6px 0 4px"><a href="${esc(js)}" class="btn primary" style="display:inline-flex" onclick="return false">📌 Add to console</a></p>
-      <p class="mini" style="margin:0">Then, in any email: select the text (⌘A inside the message works), click the bookmark, and this console opens with the tasks and reminders listed, ready to tick and add. It is read on your device, so it does not use the AI.</p>
+      <p class="mini" style="margin:0">Then open any email in Gmail and click the bookmark. You don’t need to select anything: the open email is read (select part of it if you only want that part). The console opens with the tasks and reminders listed, and the email’s <b>attachments</b> ready to save to a lesson plan, a student’s EE / IA or a meeting. It is read on your device, so it does not use the AI.</p>
     </div>
     <div class="modal-foot"><button class="btn" data-close>Done</button></div>`);
+}
+/* ===================== Gmail attachments ===================== */
+// The Gmail button opens this console with the email text and a list of its attachments. Gmail then fetches each
+// attachment (it is signed in) and hands the files to this tab with postMessage. Files arrive in gmAtt.files.
+const GM_ORIGIN='https://mail.google.com';
+let gmAtt=null;
+function gmListen(info){
+  gmAtt={names:info.names||[],files:[],fail:[],got:false};
+  let tries=0;const ping=setInterval(()=>{if(gmAtt.got||++tries>60||!window.opener){clearInterval(ping);if(!gmAtt.got){gmAtt.got=true;gmAtt.fail=gmAtt.names.slice();gmRedraw();}return;}
+    try{window.opener.postMessage('asp-ready',GM_ORIGIN);}catch(e){}},1000);
+  window.addEventListener('message',e=>{if(e.origin!==GM_ORIGIN||!e.data||!e.data.aspAtt||gmAtt.got)return;gmAtt.got=true;clearInterval(ping);
+    gmAtt.files=e.data.aspAtt.filter(x=>x&&x.blob).map(x=>new File([x.blob],x.name||'attachment',{type:x.type||x.blob.type||''}));gmAtt.fail=e.data.aspFail||[];gmRedraw();});
+}
+// Where the attachments can go. The best guess is listed first and selected.
+function gmTargets(text){
+  const hay=((text||'')+' '+gmAtt.names.join(' ')).toLowerCase(),out=[];
+  const stu=[];[['ees','EE'],['iachecks','IA']].forEach(([c,l])=>(state[c]||[]).forEach(e=>{const n=(e.student||'').trim();if(n)stu.push({v:c+':'+e.id,l:l+' · '+n+(e.title?' — '+e.title.slice(0,40):''),hit:n.length>3&&hay.includes(n.toLowerCase())||n.split(/\s+/).filter(w=>w.length>3).some(w=>new RegExp('\\b'+w.toLowerCase()+'\\b').test(hay))});}));
+  const lps=(state.lessons||[]).map(lpNorm).sort((a,b)=>(lpNow(b)-lpNow(a))||(b.from||'').localeCompare(a.from||'')).slice(0,40);
+  const g=lpGradeGuess(hay),lpHit=/lesson ?plan|worksheet|practice|fortnight|scheme of work/.test(hay);
+  const meets=(state.meetings||[]).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,15);
+  let best=stu.find(s=>s.hit)?stu.find(s=>s.hit).v:'';
+  if(!best&&lpHit){const m=lps.find(p=>lpNow(p)&&(!g||p.grade===g));best=m?'lp:'+m.id:'lp:new';}
+  if(!best)best='dl';
+  out.push(['Lesson plans',[['lp:new','＋ New lesson plan from these files'+(g?' · '+g:'')]].concat(lps.map(p=>['lp:'+p.id,(p.grade||'No grade').replace('Grade ','Gr ')+' · Fortnight '+lpFortNo(p)+' · '+lpTitle(p)+(lpNow(p)?' (now)':'')]))]);
+  if(stu.length)out.push(['Student EE / IA',stu.sort((a,b)=>b.hit-a.hit||a.l.localeCompare(b.l)).map(s=>[s.v,s.l])]);
+  if(meets.length)out.push(['Meetings',meets.map(m=>['meet:'+m.id,(m.title||'Meeting')+(m.date?' · '+fmtDate(m.date):'')])]);
+  out.push(['Other',[['dl','⬇ Just download to this Mac']]]);
+  return {groups:out,best};
+}
+function gmAttHTML(text){if(!gmAtt)return '';const t=gmTargets(text);
+  return `<div id="gm_box" style="margin-top:14px;padding:12px 14px;border:1px solid var(--line-strong);border-radius:10px;background:var(--surface-2)">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><b style="font-size:13.5px">📎 Attachments (${gmAtt.names.length})</b><span class="mini" id="gm_state"></span></div>
+    <div id="gm_list"></div>
+    <div style="display:flex;gap:8px;align-items:center;margin-top:9px;flex-wrap:wrap"><span class="mini" style="font-weight:700">Save to</span>
+      <select id="gm_to" style="flex:1;min-width:220px;padding:7px 8px;border:1px solid var(--line-strong);border-radius:8px;font-size:13px">${t.groups.map(([gl,os])=>`<optgroup label="${esc(gl)}">${os.map(([v,l])=>`<option value="${esc(v)}"${v===t.best?' selected':''}>${esc(l)}</option>`).join('')}</optgroup>`).join('')}</select></div>
+    <label id="gm_drop" for="gm_pick" style="display:none;margin-top:9px;padding:10px;border:1.5px dashed var(--line-strong);border-radius:9px;text-align:center;font-size:12.5px;cursor:pointer">Gmail didn’t hand over some files. Download them from the email (⬇ on each attachment) and <b>drop them here</b> or click to choose.</label>
+    <input type="file" id="gm_pick" multiple style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"></div>`;}
+function gmRedraw(){const L=$('#gm_list');if(!L||!gmAtt)return;
+  const have=n=>gmAtt.files.find(f=>f.name===n);const extra=gmAtt.files.filter(f=>!gmAtt.names.includes(f.name));
+  L.innerHTML=gmAtt.names.concat(extra.map(f=>f.name)).map((n,i)=>{const f=have(n),bad=!f&&gmAtt.got;
+    return `<label style="display:flex;gap:8px;align-items:center;padding:5px 0;font-size:13px;border-bottom:1px solid var(--line)"><input type="checkbox" data-gmk="${esc(n)}" ${f?'checked':'disabled'} style="accent-color:var(--brand)">
+      <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${fileIcon({name:n,type:f?f.type:''})} ${esc(n)}</span>
+      <span class="mini" style="color:${f?'var(--good)':bad?'var(--crit)':'var(--ink-mute)'}">${f?'✓ '+fmtSize(f.size):bad?'✗ not received':'⏳ fetching…'}</span></label>`;}).join('');
+  const s=$('#gm_state');if(s)s.textContent=gmAtt.got?gmAtt.files.length+' of '+gmAtt.names.length+' received':'getting the files from Gmail…';
+  const d=$('#gm_drop');if(d)d.style.display=gmAtt.got&&gmAtt.names.some(n=>!have(n))?'block':'none';
+  const add=fs=>{[...fs].forEach(f=>{gmAtt.files=gmAtt.files.filter(x=>x.name!==f.name);gmAtt.files.push(f);});gmRedraw();};
+  const pk=$('#gm_pick');if(pk)pk.onchange=e=>add(e.target.files);
+  if(d){d.ondragover=e=>{e.preventDefault();d.style.borderColor='var(--brand)';};d.ondragleave=()=>{d.style.borderColor='';};d.ondrop=e=>{e.preventDefault();d.style.borderColor='';add(e.dataTransfer.files);};}
+}
+// Save the ticked attachments to the chosen place. Returns a short message, or '' when nothing was saved.
+async function gmSave(text){
+  if(!gmAtt||!$('#gm_box'))return '';
+  const keep=[...document.querySelectorAll('[data-gmk]')].filter(c=>c.checked).map(c=>c.dataset.gmk);
+  const files=gmAtt.files.filter(f=>keep.includes(f.name));if(!files.length)return '';
+  const to=$('#gm_to').value,[kind,id]=to.split(':');let where='',n=0;
+  if(to==='dl'){files.forEach(f=>{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();});return files.length+' attachment'+(files.length>1?'s':'')+' downloaded';}
+  if(kind==='lp'){let p=id==='new'?null:(state.lessons||[]).find(x=>x.id===id);
+    if(!p){const g=lpGradeGuess((text||'')+' '+files.map(f=>f.name).join(' '))||'';const nd=lpNameDates(files.map(f=>f.name).join(' '));
+      p=lpNorm({id:uid(),grade:g,cls:'',subject:'Physics',topic:'',from:nd?nd.from:'',to:nd?nd.to:'',datesFrom:nd?'the file name':'',createdAt:Date.now()});state.lessons.push(p);}
+    lpNorm(p);n=await lpAddFiles(p,files);view='lessons';store.view='lessons';lpOpenId=p.id;if(GRADES.includes(p.grade))state.settings.lpGrade=p.grade;highlightNav();where='the lesson plan';}
+  else if(kind==='ees'||kind==='iachecks'){const e=(state[kind]||[]).find(x=>x.id===id);if(e){n=await eeAddFiles(e,files,'other');if(typeof eeTouch==='function')eeTouch(e);where=(kind==='ees'?'EE':'IA')+' · '+(e.student||'student');}}
+  else if(kind==='meet'){const m=(state.meetings||[]).find(x=>x.id===id);if(m){n=await attachMeetingFiles(m,files);where=m.title||'the meeting';}}
+  save();gmAtt=null;return n?n+' attachment'+(n>1?'s':'')+' saved to '+where:'';
+}
+// Shown when the email has attachments but no tasks or reminders to add.
+function gmOnlyModal(text,subject){
+  modal(`<div class="modal-head"><h3>Email attachments</h3><button class="x" data-close>×</button></div>
+    <div class="modal-body">${subject?`<p class="mini" style="margin:0">Email: <b>${esc(subject)}</b></p>`:''}${gmAttHTML(text)}</div>
+    <div class="modal-foot"><button class="btn" data-close>Cancel</button><button class="btn primary" id="gm_go">Save attachments</button></div>`);
+  gmRedraw();
+  $('#gm_go').onclick=async()=>{const m=await gmSave(text);if(!m){toast('No attachment ticked yet');return;}closeModal();render();toast(m);};
 }
 // Detect whether pasted material is a reminder, a task, or both.
 function kindFromText(t){t=' '+(''+(t||'')).toLowerCase()+' ';
@@ -6511,6 +6584,7 @@ try{
   populateYears();highlightNav();render();
   try{abkInit();}catch(e){}
   // Opened from the Gmail bookmark: list the selected email's items, ready to add.
+  try{if((location.hash||'').indexOf('#capx=')===0){const c=JSON.parse(decodeURIComponent(location.hash.slice(6)));history.replaceState(null,'',location.pathname+location.search);if((c.names||[]).length)gmListen(c);const tx=(c.t||'').trim();if(tx)localCaptureReview((c.s?'Subject: '+c.s+'\n':'')+tx,'',{noMom:!!gmAtt});else if(gmAtt)gmOnlyModal('',c.s);}}catch(e){console.error(e);}
   try{if((location.hash||'').indexOf('#cap=')===0){const cap=decodeURIComponent(location.hash.slice(5));history.replaceState(null,'',location.pathname+location.search);if(cap.trim())localCaptureReview(cap,'',{});}}catch(e){}
 }catch(err){console.error('Boot error:',err);}})();
 </script>
