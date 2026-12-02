@@ -5113,7 +5113,7 @@ async function eePreview(box,meta){
   if(!box||!meta)return;box.style.display='block';const u=await eeURL(meta.id);
   if(!u){box.innerHTML='<p class="mini" style="padding:16px;margin:0">This file is not stored in this browser. Upload it again to see it here.</p>';return;}
   const n=(meta.name||'').toLowerCase(),t=meta.type||'';
-  const links=`<a class="btn sm" href="${u}" download="${esc(meta.name)}">⬇ Download</a><a class="btn sm" href="${u}" target="_blank" rel="noopener">↗ Open in new tab</a><button class="btn sm ghost" data-eeclosepv>✕</button>`;
+  const links=`<a class="btn sm" href="${u}" download="${esc(meta.name)}" data-dlfid="${meta.id}">⬇ Download</a><a class="btn sm" href="${u}" target="_blank" rel="noopener">↗ Open in new tab</a><button class="btn sm ghost" data-eeclosepv>✕</button>`;
   let body='';
   if(eeIsPdf(meta))body=`<iframe src="${u}" style="display:block;width:100%;height:75vh;border:0;background:#fff"></iframe>`;
   else if(t.startsWith('image/'))body=`<div style="padding:12px;text-align:center"><img src="${u}" style="max-width:100%;border-radius:8px"></div>`;
@@ -5137,7 +5137,7 @@ async function eeShowDoc(e){
   const what=(eeDoc==='rpf'?K.second[1]:K.work);anCur=null;
   if(!f){box.classList.remove('anbox');box.innerHTML=`<div class="eevdrop" id="ee_vdrop"><h3>Upload the ${what}</h3><p>Drop the ${what} here, use ⬆, or 📋 to paste text from Google Docs. ${eeDoc==='rpf'?K.secondHint:'Any format: PDF, Word, text or images. Select text to comment.'}</p></div>`;if(links)links.innerHTML='';eeBindDrop(box,files=>eeUploadCur(e,files));return;}
   const u=await eeURL(f.id);
-  if(links)links.innerHTML=u?`<a class="btn sm" href="${u}" download="${esc(f.name)}" title="Download">⬇</a><a class="btn sm" href="${u}" target="_blank" rel="noopener" title="Open in new tab">↗</a>`:'';
+  if(links)links.innerHTML=u?`<a class="btn sm" href="${u}" download="${esc(f.name)}" data-dlfid="${f.id}" title="Download">⬇</a><a class="btn sm" href="${u}" target="_blank" rel="noopener" title="Open in new tab">↗</a>`:'';
   if(!u){box.classList.remove('anbox');box.innerHTML=`<div class="eevdrop" id="ee_vdrop"><h3>${esc(f.name)}</h3><p>This file isn't stored in this browser. Upload it again to view it.</p></div>`;eeBindDrop(box,files=>eeUploadCur(e,files));return;}
   if(eeView.reader!==false&&anCanRead(f)){box.dataset.u="";await anRender(box,e,f,u);const l=$('#an_list');if(l)l.innerHTML=anListHTML(e);return;}
   box.classList.remove('anbox');
@@ -5485,7 +5485,7 @@ function bindEE(){
   on('[data-eefbedit]',b=>{const f=e.feedback.find(x=>x.id===b.dataset.eefbedit);if(f)eeFbModal(e,f);});
   on('[data-eefbdel]',b=>{const f=e.feedback.find(x=>x.id===b.dataset.eefbdel);if(!f||!confirm('Delete feedback '+f.n+'? Its attached files stay in Files.'))return;e.feedback=e.feedback.filter(x=>x!==f);e.files.forEach(x=>{if(x.refId===f.id)x.refId=null;});eeTouch(e);render();});
   qa('[data-eefview]').forEach(r=>r.onclick=ev=>{if(ev.target.closest('button,select,input,a'))return;const f=e.files.find(x=>x.id===r.dataset.eefview);if(!f)return;const box=$('#ee_fview');if(box)eePreview(box,f);else eeOpenTab(f.id);});
-  on('[data-eefdl]',b=>{const f=e.files.find(x=>x.id===b.dataset.eefdl);if(f)eeDownload(f.id,f.name);});
+  on('[data-eefdl]',b=>{const f=e.files.find(x=>x.id===b.dataset.eefdl);if(f)eeDownloadAsk(e,f);});
   on('[data-eefdel]',b=>eeDelFile(e,b.dataset.eefdel));
   qa('[data-eefkind]').forEach(s=>s.onchange=()=>{const f=e.files.find(x=>x.id===s.dataset.eefkind);if(f){f.kind=s.value;eeTouch(e);render();}});
   on('[data-eefv]',b=>{eeFileView=b.dataset.eefv;render();});
@@ -6385,7 +6385,7 @@ function anListHTML(e){
   return `<div class="anlisttools">
       <select id="an_filt" style="padding:5px 7px;border:1px solid var(--line-strong);border-radius:7px;font-size:12px"><option value="all" ${anFilt==='all'?'selected':''}>All comments</option><option value="student" ${anFilt==='student'?'selected':''}>For the student</option><option value="private" ${anFilt==='private'?'selected':''}>Private notes</option></select>
       <button type="button" class="btn sm" data-anfbsheet title="Download the student comments as a feedback sheet">⬇ Feedback sheet</button>
-      ${cur&&eeIsPdf(cur)?`<button type="button" class="btn sm" data-anpdf="student" title="Download this PDF with your student comments drawn on it">⬇ Annotated PDF</button><button type="button" class="btn sm ghost" data-anpdf="all" title="Include private notes (for your own records)">+ private</button>`:''}
+      ${cur&&anCanRead(cur)?`<button type="button" class="btn sm primary" data-anpdf="student" title="Download this file with the highlights and numbered comments on it, to share with the student">⬇ Download with comments</button><button type="button" class="btn sm ghost" data-anpdf="all" title="Include private notes (for your own records)">+ private</button>`:''}
       <button type="button" class="btn sm primary" data-antofb ${stu?'':'disabled'} title="Record the student comments as a numbered feedback entry">→ Save as feedback</button></div>
     <p class="mini" style="margin:4px 0 10px">Select text in the file, then choose <b>Comment for student</b> or <b>Private note</b>. Use <b>▭ Box</b> for graphs, tables and scanned pages.</p>
     ${groups||emptyMini('No comments yet. Select some text in the '+K.work+' to start.')}`;
@@ -6400,7 +6400,7 @@ function anBindList(e){
     const ev2=t.closest('[data-antoev]');if(ev2){const a=id(ev2.dataset.antoev);if(!a)return;const D=eeCk(e);D.nt[a.strand]=((D.nt[a.strand]||'').replace(/\s*$/,'')+(D.nt[a.strand]?' ':'')+'(p.'+(a.page||1)+') '+(a.text||a.quote)).trim();eeTouch(e);eeRefreshCk(e);toast('Added to '+a.strand+' evidence');return;}
     const of=t.closest('[data-anopenf]');if(of){eeViewFid=of.dataset.anopenf;const f=e.files.find(x=>x.id===eeViewFid);if(f)eeDoc=f.kind===K.second[0]?'rpf':'ee';render();return;}
     if(t.closest('[data-anfbsheet]')){anFeedbackSheet(e);return;}
-    const pd=t.closest('[data-anpdf]');if(pd){anAnnotatedPdf(e,anCur.f,pd.dataset.anpdf==='all');return;}
+    const pd=t.closest('[data-anpdf]');if(pd){anDownloadWith(e,anCur.f,pd.dataset.anpdf==='all');return;}
     if(t.closest('[data-antofb]')){anToFeedback(e);return;}
     const it=t.closest('[data-anitem]');if(it&&!t.closest('button,input,label')){anJump(id(it.dataset.anitem));}
   };
@@ -6448,6 +6448,51 @@ function anFeedbackSheet(e){
   const b=new Blob([html],{type:'text/html'});const x=document.createElement('a');x.href=URL.createObjectURL(b);x.download=K.short+' feedback - '+eeSafe(eeName(e))+'.html';document.body.appendChild(x);x.click();x.remove();toast('Feedback sheet downloaded');}
 function anAnsi(s){return String(s||'').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,'-').replace(/…/g,'...').replace(/[^\x20-\x7E\xA0-\xFF]/g,'?');}
 function anWrapLines(font,size,text,width){const out=[];String(text).split('\n').forEach(par=>{let line='';par.split(/\s+/).forEach(w=>{const t=line?line+' '+w:w;if(font.widthOfTextAtSize(t,size)>width&&line){out.push(line);line=w;}else line=t;});out.push(line);});return out;}
+// A page's visible area in PDF points, matching what the reader showed (crop box, page rotation).
+function anPageMap(pg){const cb=pg.getCropBox?pg.getCropBox():{x:0,y:0,width:pg.getWidth(),height:pg.getHeight()};const rot=((pg.getRotation&&pg.getRotation().angle)||0)%360;
+  // Fractions (fx right, fy down) as seen on screen → PDF user-space point.
+  return (fx,fy)=>{const {x,y,width:w,height:h}=cb;
+    if(rot===90)return [x+fy*w,y+fx*h];if(rot===180)return [x+(1-fx)*w,y+fy*h];if(rot===270)return [x+(1-fy)*w,y+(1-fx)*h];return [x+fx*w,y+(1-fy)*h];};}
+// Highlights and numbers burned into the page (seen in every viewer), plus a real PDF comment (note icon) holding the text,
+// which opens in Preview, Acrobat and most PDF apps.
+function anMarkPdf(doc,pages,list,num,lib,bold){const {rgb,PDFName,PDFString,PDFHexString}=lib;
+  const col=a=>a.kind==='student'?[0.99,0.82,0.1]:[0.45,0.62,0.95];
+  list.forEach(a=>{const boxes=a.box?[[a.box.p,a.box.x,a.box.y,a.box.w,a.box.h]]:(a.rs||[]);
+    boxes.forEach((r,j)=>{const pg=pages[r[0]-1];if(!pg)return;const M=anPageMap(pg),c=col(a);
+      const p1=M(r[1],r[2]),p2=M(r[1]+r[3],r[2]+r[4]);const x=Math.min(p1[0],p2[0]),y=Math.min(p1[1],p2[1]),w=Math.abs(p2[0]-p1[0]),h=Math.abs(p2[1]-p1[1]);
+      pg.drawRectangle({x,y,width:w,height:h,color:rgb(...c),opacity:a.box?0.2:0.45,borderColor:rgb(...c),borderWidth:a.box?1.4:0,borderOpacity:1});
+      if(j)return;const [cx,cy]=M(r[1],r[2]);const nx=Math.max(9,cx-9),ny=cy;
+      pg.drawCircle({x:nx,y:ny,size:8,color:rgb(...c),borderColor:rgb(0.17,0.2,0.27),borderWidth:0.6});const s=String(num[a.id]);pg.drawText(s,{x:nx-bold.widthOfTextAtSize(s,8.5)/2,y:ny-3,size:8.5,font:bold,color:rgb(0.17,0.2,0.27)});
+      try{const body=(a.text||'')+(a.kind==='private'&&a.note&&a.note!==a.text?'\n'+a.note:'');
+        const an=doc.context.obj({Type:'Annot',Subtype:'Text',Rect:[nx-9,ny+6,nx+9,ny+24],Contents:PDFHexString.fromText(num[a.id]+'. '+body),T:PDFHexString.fromText(a.by||'Teacher'),
+          Name:'Comment',C:c,F:4,Open:false,M:PDFString.of('D:'+new Date(a.at||Date.now()).toISOString().replace(/[-:T]/g,'').slice(0,14))});
+        pg.node.addAnnot(doc.context.register(an));}catch(x){}});});}
+// Word / text files: the reader's marked-up text, with numbers, as a page that opens in any browser and prints to PDF.
+function anAnnotatedHtml(e,f,withPrivate){
+  if(!anActive()||anCur.f.id!==f.id||!anCur.root){toast('Open this file in Annotate first, then download');return;}
+  const all=anOrder(e,f.id);const num={};all.forEach((a,i)=>num[a.id]=i+1);const list=all.filter(a=>withPrivate||a.kind==='student');if(!list.length){toast('No comments on this file yet');return;}
+  const keep=anFilt;anFilt=withPrivate?'all':'student';anPaint();const body=anCur.root.innerHTML;anFilt=keep;anPaint();
+  const html=`<!doctype html><html><head><meta charset="utf-8"><title>${esc(f.name)} — comments</title><style>
+    body{font-family:Georgia,'Times New Roman',serif;color:#222;max-width:800px;margin:30px auto;padding:0 24px;line-height:1.6;font-size:15px}
+    mark.anmark{background:#ffe066;padding:0 1px;border-radius:2px}mark.anmark.an-private{background:#cfdcff}.annum{display:inline-block;min-width:17px;height:17px;border-radius:9px;background:#2b3444;color:#fff;font:700 10.5px/17px system-ui,sans-serif;text-align:center;margin-right:3px;vertical-align:1px}
+    .cm{font-family:system-ui,sans-serif;font-size:13.5px;border-top:2px solid #2b3444;margin-top:30px}.cm div{display:grid;grid-template-columns:30px 1fr;gap:8px;padding:8px 0;border-bottom:1px dashed #ccd}.q{color:#667;font-style:italic;font-size:12.5px}.n{color:#b3243b;font-size:12.5px}
+    .hd{font-family:system-ui,sans-serif;font-size:12px;color:#667;border-bottom:1px solid #ccd;padding-bottom:6px;margin-bottom:16px}@media print{body{margin:0}}</style></head><body>
+    <div class="hd">${esc(K.label)} · ${esc(eeName(e))} · ${esc(f.name)} · ${new Date().toLocaleDateString()} · To save as PDF: File → Print → Save as PDF</div>
+    ${body}<div class="cm"><h3>Comments</h3>${list.map(a=>`<div><span class="annum">${num[a.id]}</span><span><span class="q">“${esc(a.quote.slice(0,200))}”</span><br>${esc(a.text||'')}${withPrivate&&a.note&&a.note!==a.text?`<br><span class="n">Your note: ${esc(a.note)}</span>`:''}</span></div>`).join('')}</div></body></html>`;
+  const b=new Blob([html],{type:'text/html'});const x=document.createElement('a');x.href=URL.createObjectURL(b);x.download=f.name.replace(/\.[^.]+$/,'')+' - comments.html';document.body.appendChild(x);x.click();x.remove();toast('Downloaded with comments');}
+function anDownloadWith(e,f,withPrivate){if(eeIsPdf(f))anAnnotatedPdf(e,f,withPrivate);else anAnnotatedHtml(e,f,withPrivate);}
+// Plain download of a file that has comments: ask which version.
+function eeDownloadAsk(e,f){const n=anFileAnns(e,f.id).filter(a=>a.kind==='student').length;if(!n){eeDownload(f.id,f.name);return;}
+  modal(`<div class="modal-head"><h3>Download “${esc(f.name)}”</h3><button class="x" data-close>×</button></div>
+   <div class="modal-body"><p style="margin:0">This file has <b>${n} comment${n>1?'s':''} for the student</b>.</p>
+   <p class="mini" style="margin:0">The original file never contains the comments — they are stored in the console. Choose “With comments” to get a copy with the highlights and numbered comments on it.</p></div>
+   <div class="modal-foot"><button class="btn" id="dl_orig">Original only</button><button class="btn primary" id="dl_with">⬇ With comments${eeIsPdf(f)?' (PDF)':''}</button></div>`);
+  $('#dl_orig').onclick=()=>{closeModal();eeDownload(f.id,f.name);};
+  $('#dl_with').onclick=()=>{closeModal();anDownloadWith(e,f,false);};}
+// Download links on a student's file: if it has comments, ask whether to include them.
+document.addEventListener('click',ev=>{const a=ev.target.closest&&ev.target.closest('a[data-dlfid]');if(!a||ev.metaKey||ev.altKey)return;
+  const fid=a.dataset.dlfid;let e=null;for(const c of ['ees','iachecks'])for(const x of (state[c]||[]))if((x.files||[]).some(f=>f.id===fid))e=x;
+  if(!e)return;const f=e.files.find(x=>x.id===fid);if(!anFileAnns(e,fid).some(n=>n.kind==='student'))return;ev.preventDefault();ev.stopPropagation();eeDownloadAsk(e,f);},true);
 async function anAnnotatedPdf(e,f,withPrivate){
   if(!f||!eeIsPdf(f)){toast('Open a PDF first');return;}
   const all=anOrder(e,f.id);const num={};all.forEach((a,i)=>num[a.id]=i+1);const list=all.filter(a=>withPrivate||a.kind==='student');
@@ -6456,11 +6501,7 @@ async function anAnnotatedPdf(e,f,withPrivate){
   try{const L=await loadPdfLib();const {PDFDocument,rgb,StandardFonts}=L;
     const rec=await fileGet(f.id);const doc=await PDFDocument.load(await rec.blob.arrayBuffer(),{ignoreEncryption:true});
     const font=await doc.embedFont(StandardFonts.Helvetica),bold=await doc.embedFont(StandardFonts.HelveticaBold);const pages=doc.getPages();
-    const col=a=>a.kind==='student'?rgb(0.98,0.78,0.2):rgb(0.45,0.62,0.95);
-    list.forEach(a=>{const boxes=a.box?[[a.box.p,a.box.x,a.box.y,a.box.w,a.box.h]]:(a.rs||[]);
-      boxes.forEach((r,j)=>{const pg=pages[r[0]-1];if(!pg)return;const W=pg.getWidth(),H=pg.getHeight();
-        pg.drawRectangle({x:r[1]*W,y:H-(r[2]+r[4])*H,width:r[3]*W,height:r[4]*H,color:col(a),opacity:a.box?0.18:0.38,borderColor:col(a),borderWidth:a.box?1.2:0,borderOpacity:0.9});
-        if(j===0){const cx=Math.max(8,r[1]*W-7),cy=H-r[2]*H;pg.drawCircle({x:cx,y:cy,size:7,color:col(a)});const s=String(num[a.id]);pg.drawText(s,{x:cx-bold.widthOfTextAtSize(s,8)/2,y:cy-3,size:8,font:bold,color:rgb(0.17,0.2,0.27)});}});});
+    anMarkPdf(doc,pages,list,num,L,bold);const col=a=>a.kind==="student"?rgb(0.99,0.82,0.1):rgb(0.45,0.62,0.95);
     // Numbered comments on pages at the end.
     let pg=null,y=0;const M=50,PW=595,PH=842,wid=PW-2*M-28;
     const newPage=()=>{pg=doc.addPage([PW,PH]);y=PH-M;};newPage();
