@@ -542,6 +542,8 @@
   .aip-gd>summary,.aip-gc>summary{cursor:pointer}.aip-gc{border-bottom:1px dashed var(--line);padding:5px 0}.aip-gc[open]{background:var(--surface-2);border-radius:7px;padding:5px 7px;margin:3px -3px}
   .aip-ck{display:flex;gap:7px;align-items:flex-start;padding:5px 0;border-top:1px solid var(--line);font-size:12.5px}.aip-ck>span{width:14px;flex-shrink:0;text-align:center}
   .aip-w{border-left:3px solid var(--warn);padding:4px 8px;margin:5px 0;font-size:12.5px;background:var(--surface);border-radius:5px}.aip-w s{color:var(--crit)}
+  .anitem-n{font-size:12px;color:var(--crit);margin-top:3px;padding:3px 7px;background:#fdf0f2;border-radius:6px}.anchip.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+  .aip-gc2{margin-top:5px;padding:5px 7px;border:1px dashed var(--line-strong);border-radius:7px;background:var(--surface);font-size:12.5px}
   .aip-gen{margin-top:7px;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--surface);display:grid;gap:3px;justify-items:start}
   .aip ul{margin:4px 0;padding-left:18px}.aip-foot{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
   .aip-dia{margin-top:10px;background:var(--surface-2);border-radius:8px;padding:6px 9px!important}.aip-dia summary{font-weight:700;color:var(--brand);font-size:12.5px}
@@ -5580,6 +5582,111 @@ const AN_STEMS={
  CO2:['How does your result compare with the accepted value or theory?','What could explain the difference?','Where does this accepted value come from?'],
  EV1:['Which weakness had the biggest effect on your results? Why?','Is this weakness specific to your method?','Was this error random or systematic?'],
  EV2:['How would this improvement reduce the weakness you identified?','Is this improvement realistic in a school lab?','What further question could you investigate next?']};
+// Generic comments from your own words. You write the direct problem ("unit missing", "mean is wrong"); these rules
+// find the matching topic and offer open-ended comments the student can be given (IB: comments must not correct the work).
+// Each rule: [words that trigger it, IA strand, EE strand, IA comments, EE comments].
+const GEN_RULES=[
+ [/\b(rq|research question)\b|\bquestion is\b/i,'RD1','A1',
+  ['Does your research question state everything a reader needs to identify your investigation — the variables, their range and the system used?','Could someone tell from your research question exactly what you changed, what you measured and on what?','Is your research question focused enough to be answered fully by your data?','Look at the wording of your research question again — is every term precise and measurable?'],
+  ['Is your research question focused enough to be answered within 4,000 words?','Could a reader tell from your research question exactly what is being investigated?','Look at the wording of your research question again — is every term precise?']],
+ [/\b(material|dimension|diameter|length of|thickness|gauge|turns|size of|mass of the|specific apparatus|which (wire|core|metal|spring))\b/i,'RD1','A1',
+  ['Have you given enough detail about the system and apparatus for a reader to picture exactly what you used?','Are all the important properties of your apparatus (materials, sizes) stated somewhere a reader will find them?'],
+  ['Is the system you are investigating described precisely enough?']],
+ [/\b(unit|units|si unit)\b/i,'DA1','C1',
+  ['Check that every quantity in this section has an appropriate unit.','Are the units clear in all of your table headings and axes?'],
+  ['Check that every quantity in this section has an appropriate unit.']],
+ [/\b(sig(nificant)? ?fig|s\.?f\.?|decimal place|d\.?p\.?|precision of (the )?(value|reading)|rounding|rounded)\b/i,'DA1','C1',
+  ['Are the number of decimal places / significant figures consistent with the precision of your instruments?','Check that your values are recorded and processed to a consistent precision.'],
+  ['Check that values are given to an appropriate precision throughout.']],
+ [/\b(uncertaint|error bar|absolute error|percentage error|resolution|half.?range|precision|propagat)/i,'DA2','C1',
+  ['How did you decide on the uncertainty of this measurement?','Have you considered every source of uncertainty in this measurement, including the resolution of the instrument?','Check that your uncertainties are stated and propagated consistently through your processing.','How do these uncertainties affect how confident you can be in your result?'],
+  ['How have you treated the uncertainty in these values?','How certain can you be about this result?']],
+ [/\b(calculat|wrong value|incorrect value|mean is|average is|miscalc|arithmetic|formula|equation wrong|substitut|maths|math)/i,"DA3","C1",
+  ['Check the calculations in this section carefully.','Do these processed values follow correctly from your raw data?','Could you show a worked example so a reader can follow this processing?'],
+  ['Check the calculations in this section carefully.','Could a reader follow how you obtained this value?']],
+ [/\b(inconsisten|do(es)? not match|doesn.?t match|mismatch|differ|different from|contradict|changed (the )?(value|data))/i,'DA3','C2',
+  ['Are these values consistent with those elsewhere in your report?','Check that this section is consistent with your raw data and your method.'],
+  ['Is this consistent with what you have said elsewhere in the essay?','I\'m not sure this fits with your earlier point — could you check it?']],
+ [/\b(graph|axis|axes|plot|best.?fit|line of fit|gradient|slope|intercept|linear|regression|r\s?²|r2|r squared|residual)\b/i,'DA3','C1',
+  ['Does your graph give a reader everything needed to interpret it?','What does the gradient (or intercept) tell you, and how certain is it?','How did you decide which relationship best fits your data?','Is there anything in your graph that you have not yet discussed?'],
+  ['What does this graph show in relation to your research question?','How have you interpreted this graph?']],
+ [/\b(raw data|table|column|heading|header|recorded|record)\b/i,'DA1','C1',
+  ['Is your raw data presented clearly enough for a reader to check your processing?','Could a reader understand this table without reading the text around it?'],
+  ['Is this data presented in the clearest way for the reader?']],
+ [/\b(controlled variable|control variable|kept constant|keep constant|controlled|control)\b/i,'RD2','A2',
+  ['How did you control this variable, and why does it matter to your results?','Have you identified every variable that could affect your results?'],
+  ['Have you considered other factors that could affect this?']],
+ [/\b(method|procedure|step|reproduc|repeat(able)?|unclear how|not clear how|how (were|was|did)|apparatus|setup|set.?up|diagram)/i,"RD3",'A2',
+  ['Could another student repeat your experiment exactly from this description?','Is there enough detail here for someone to reproduce your method?','Is every step of your method clear and in the order you carried it out?'],
+  ['Is your method described clearly enough for a reader to follow?','Why did you choose this method?']],
+ [/\b(trial|repeat|levels?|range|data points?|number of (readings|measurements)|sufficient data|enough data|five values|only \d)\b/i,'RD2','A2',
+  ['Is the amount of data you collected enough to support your conclusion?','How did you decide on the range and number of values of your independent variable?','Have you justified the number of repeats?'],
+  ['Is there enough evidence here to support your point?']],
+ [/\b(safety|safe|hazard|risk|ethic|environment|overload|rated|exceed)/i,'RD2','A2',
+  ['Have you considered the safety, ethical and environmental aspects of your method?','Were you working within the limits of your equipment throughout?'],
+  ['Have you considered any safety or ethical issues here?']],
+ [/\b(prove|proven|proves|overclaim|too strong|certain|definitely|confirm)\b/i,'CO1','D1',
+  ['Is this claim fully supported by your data and its uncertainty?','How confident can you be in this conclusion, given your uncertainties?','Is this conclusion limited to the range you investigated?'],
+  ['Is this claim fully supported by your evidence?','How confident can you be about this conclusion?']],
+ [/\b(conclusion|conclude|answer(s)? the (rq|research question)|does not answer|trend)\b/i,'CO1','D1',
+  ['Does your conclusion answer your research question directly, using values from your analysis?','Is your conclusion consistent with your analysis?'],
+  ['Does your conclusion answer your research question?','Is your conclusion consistent with the argument in your essay?']],
+ [/\b(literature|published|accepted value|expected value|theory|theoretical|scientific context|compare|comparison|physics behind|explain why|explain physically|mechanism|saturation|model)\b/i,'CO2','B3',
+  ['How do your results compare with accepted theory or published values?','Can you explain your results using the relevant physics?','Why might your results differ from what the theory predicts?'],
+  ['How does this link to the physics theory you described?','Can you explain this using the relevant physics?']],
+ [/\b(background|irrelevant|not relevant|relevan|context)\b/i,'RD1','B1',
+  ['How does this background information link to your research question?','Is all of this information needed for your investigation?'],
+  ['How is this relevant to your research question?','Is this section essential to your argument?']],
+ [/\b(weakness|limitation|missed|misses|did not consider|didn.?t consider|not considered|biggest problem|significant problem|systematic|random error)/i,'EV1','D2',
+  ['Which limitations had the greatest impact on your results, and how?','Have you considered how significant each weakness was for your data?','Are there other weaknesses in your method that you have not discussed?'],
+  ['What are the limitations of your approach?','Have you evaluated the strengths and weaknesses of your sources / method?']],
+ [/\b(improvement|improve|extension|vague|realistic|specific suggestion|next time)\b/i,'EV2','D2',
+  ['How exactly could this weakness be reduced or removed?','Are your suggested improvements realistic and specific to the weaknesses you identified?','What would be a realistic extension of this investigation?'],
+  ['What should be the next step?','How might you do that differently next time?']],
+ [/\b(anomal|outlier)\b/i,'DA3','C1',
+  ['How have you dealt with this value, and why?'],['How have you dealt with this result?']],
+ [/\b(assum)/i,'CO2','B3',
+  ['What assumptions does this rely on, and do they hold in your experiment?'],['What assumptions are you making here?']],
+ [/\b(citation|cite|cited|reference|bibliograph|source|plagiar)/i,'RD1','B1',
+  ['Check this section for accuracy of referencing.','Have you acknowledged all the sources you used here?'],
+  ['Check this section for accuracy of referencing.','How reliable is this source?']],
+ [/\b(argument|line of argument|flow|logic|not follow|doesn.?t follow|link)\b/i,'CO1','C2',
+  ['Is the reasoning here clear to a reader?'],['I\'m not sure I follow your argument here — could you make it clearer?','How does this point build on the previous one?']],
+ [/\b(descri(be|ptive|bing)|just describ|not analys|analysis|analys)\b/i,'DA3','C1',
+  ['What does this data tell you about your research question?'],['Are you analysing here, or describing?','What does this evidence show?']],
+ [/\b(terminology|term|definition|define|wrong word|jargon)\b/i,'DA1','B2',
+  ['Is the terminology here used precisely?'],['Is this term used accurately?','Have you defined this term for the reader?']],
+ [/\b(structure|section|order|heading|numbering|belongs|move|layout|format)\b/i,'DA1','A3',
+  ['Is this section organised as clearly as it could be?','Are you sure this is in the best place?'],['Are you sure this belongs here?','Does the structure of this section support your argument?']],
+ [/\b(word count|too long|wordy|length|concise|repetit)\b/i,'DA1','A3',
+  ['Is this section as concise as it could be?'],['Is this section as concise as it could be, given the word limit?']],
+ [/\b(reflect|rppf|rpf|engagement|decision)\b/i,'EV2','E1',
+  ['What did you learn from this, and what would you do differently?'],['How did this change your thinking or your plan?','What did you learn from this decision?']],
+ [/\b(grammar|spelling|typo|language|wording|unclear|double negative|sentence|meaning|clarity|clearly|proofread)\b/i,'DA1','B2',
+  ['Have you proofread this section?','What did you mean here? Could you express this more clearly?'],['Have you proofread this page?','What did you mean here: could you express this point more clearly?']]];
+const GEN_DEFAULT={ia:['Look at this section again — how could it be improved?','Is this as clear and complete as it could be?','Check this section carefully.'],ee:['Check this page carefully.','What did you mean here: could you express this point more clearly?','What is the impact of this on your argument?']};
+// Comments that fit the words, best match first. strand: optional strand to prefer.
+function anGeneric(words,strand){const ia=K.key!=='ee',w=String(words||''),out=[],str=[];
+  GEN_RULES.forEach(r=>{const m=w.match(r[0]);if(!m)return;const sid=ia?r[1]:r[2];str.push(sid);out.push(...(ia?r[3]:r[4]).map(t=>({t,sid,pos:m.index,hit:1})));});
+  if(strand){const S=AN_STEMS[strand]||[];out.push(...S.map(t=>({t,sid:strand,pos:999,hit:0})));}
+  if(!out.length)out.push(...GEN_DEFAULT[ia?'ia':'ee'].map(t=>({t,sid:'',pos:1e4,hit:0})));
+  const seen=new Set();return out.sort((a,b)=>(b.hit-a.hit)||((strand&&b.sid===strand)-(strand&&a.sid===strand))||(a.pos-b.pos)).filter(x=>!seen.has(x.t)&&seen.add(x.t)).slice(0,8);}
+function anGuessStrand(words){const ia=K.key!=='ee';const r=GEN_RULES.map(r=>[r,String(words||'').search(r[0])]).filter(x=>x[1]>=0).sort((a,b)=>a[1]-b[1])[0];return r?(ia?r[0][1]:r[0][2]):'';}
+// IA comment examples (instead of the EE guide's examples) for the wording help and the bank.
+const IA_SAMPLES=[['The research question does not name the system or the range of the independent variable.','Does your research question state everything a reader needs to identify your investigation?',['RD1']],
+ ['A controlled variable is listed but not how it was controlled.','How did you control this variable, and why does it matter?',['RD2']],
+ ['The method leaves out the size of the apparatus and the number of trials.','Could another student repeat your experiment exactly from this description?',['RD3']],
+ ['Table headings have no units or uncertainties.','Are the units and uncertainties clear in all of your table headings?',['DA1']],
+ ['Uncertainty is given only as the instrument resolution, ignoring the spread of the repeats.','How did you decide on the uncertainty of this measurement?',['DA2']],
+ ['A processed value does not follow from the raw data.','Do these processed values follow correctly from your raw data?',['DA3']],
+ ['The graph has no error bars and the gradient has no uncertainty.','Does your graph give a reader everything needed to interpret it?',['DA3']],
+ ['The conclusion says the hypothesis is “proven”.','Is this claim fully supported by your data and its uncertainty?',['CO1']],
+ ['No comparison with theory or published values.','How do your results compare with accepted theory or published values?',['CO2']],
+ ['Weaknesses are listed but their effect on the data is not explained.','Which limitations had the greatest impact on your results, and how?',['EV1']],
+ ['Improvement is “use better equipment”.','How exactly could this weakness be reduced or removed?',['EV2']]];
+const IA_POINTED=['What does this data tell you about your research question?','How certain can you be about this value?','Why did you choose this range?','What would happen outside the range you tested?','Is this consistent with your raw data?','How does this compare with what theory predicts?'];
+const IA_FUTURE=['What was the biggest source of uncertainty?','What would you change if you repeated this?','What would be the next experiment to try?','How could the data be made more reliable?'];
+const anSamples=()=>K.key==='ee'?TSM_SAMPLES:IA_SAMPLES,anPointed=()=>K.key==='ee'?TSM_POINTED:IA_POINTED,anFuture=()=>K.key==='ee'?TSM_FUTURE:IA_FUTURE;
 function anStrandName(id){for(const k of ['ee','ia']){for(const c of AK[k].crit)for(const s of c.strands)if(s.id===id)return s.id+' · '+s.name;}return id;}
 function anMyBank(){state.settings.commentBank=state.settings.commentBank||[];return state.settings.commentBank;}
 // Warnings for comments meant for the student, from the TSM's "What supervisors cannot do".
@@ -5597,11 +5704,11 @@ function anCheck(text,kind){
 function anChipsHTML(list,attr){return list.map(q=>`<button type="button" class="anchip" ${attr}="${esc(q)}">${esc(q)}</button>`).join('');}
 function anWordingHTML(sid,attr){
   // Wording for one strand: TSM sample comments that fit it, stems, pointed questions, your saved comments.
-  const samples=TSM_SAMPLES.filter(x=>!sid||x[2].includes(sid)).map(x=>x[1]);
+  const samples=anSamples().filter(x=>!sid||x[2].includes(sid)).map(x=>x[1]);
   const stems=(sid&&AN_STEMS[sid])||[];
   const mine=anMyBank().filter(b=>!b.strand||!sid||b.strand===sid).map(b=>b.text);
   const grp=(t,l)=>l.length?`<div class="angrp">${t}</div><div class="anchips">${anChipsHTML(Array.from(new Set(l)),attr)}</div>`:'';
-  return grp('From the TSM examples',samples)+grp(sid?'Questions for '+esc(anStrandName(sid)):'Questions',stems)+grp('Pointed questions (TSM)',TSM_POINTED)+grp('Future-oriented (TSM)',TSM_FUTURE)+grp('My saved comments',mine);
+  const ia=K.key!=='ee';return grp(ia?'IA examples':'From the TSM examples',samples)+grp(sid?'Questions for '+esc(anStrandName(sid)):'Questions',stems)+grp(ia?'Pointed questions':'Pointed questions (TSM)',anPointed())+grp(ia?'Looking forward':'Future-oriented (TSM)',anFuture())+grp('My saved comments',mine);
 }
 // Comment bank page (a section of the EE and IA tabs).
 function anBankPageHTML(){
@@ -5614,13 +5721,13 @@ function anBankPageHTML(){
     <p style="margin:0 0 8px;font-size:13.5px">Comments should say how the work <b>could be improved</b>. They should be <b>open-ended</b> and must not edit the text, and the draft must not be heavily annotated. Supervisors must not:</p>
     <ul style="margin:0 0 6px;padding-left:18px;font-size:13.5px;columns:2">${TSM_CANNOT.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
     <p class="mini" style="margin:6px 0 0">From the IB Extended essay support material, "Commenting on a draft extended essay". Click any comment on this page to copy it.</p></div>
-  <div class="card" style="padding:16px 18px;margin-bottom:14px"><h3 style="margin:0 0 8px;font-family:var(--font-display)">TSM examples: issue → comment</h3>
-    <table class="eesum">${TSM_SAMPLES.map((x,j)=>`<tr><td style="width:44%;color:var(--ink-soft)"><b>Issue ${j+1}.</b> ${esc(x[0])}</td><td><button type="button" class="anchip" data-ancopy="${esc(x[1])}">${esc(x[1])}</button></td></tr>`).join('')}</table></div>
+  <div class="card" style="padding:16px 18px;margin-bottom:14px"><h3 style="margin:0 0 8px;font-family:var(--font-display)">${K.key==="ee"?"TSM examples":"IA examples"}: issue → comment</h3>
+    <table class="eesum">${anSamples().map((x,j)=>`<tr><td style="width:44%;color:var(--ink-soft)"><b>Issue ${j+1}.</b> ${esc(x[0])}</td><td><button type="button" class="anchip" data-ancopy="${esc(x[1])}">${esc(x[1])}</button></td></tr>`).join('')}</table></div>
   <div class="ansafe">${SAFE.map(([n,d,c])=>`<div class="card" style="border-top:4px solid ${c};padding:12px 14px"><b style="color:${c};font-size:16px">${n}</b><div style="font-size:13px;margin-top:4px">${esc(d)}</div></div>`).join('')}</div>
   <p class="mini" style="margin:6px 0 14px">SAFE framework (TSM figure 7). Agree with the student which type of response is most useful at each point. Each comment can be tagged with its SAFE type.</p>
   <div class="card" style="padding:16px 18px;margin-bottom:14px"><h3 style="margin:0 0 8px;font-family:var(--font-display)">Pointed and future-oriented questions</h3>
-    <div class="angrp">Pointed questions on a draft</div><div class="anchips">${anChipsHTML(TSM_POINTED,'data-ancopy')}</div>
-    <div class="angrp">Future-oriented evaluation</div><div class="anchips">${anChipsHTML(TSM_FUTURE,'data-ancopy')}</div>
+    <div class="angrp">Pointed questions on a draft</div><div class="anchips">${anChipsHTML(anPointed(),'data-ancopy')}</div>
+    <div class="angrp">Future-oriented evaluation</div><div class="anchips">${anChipsHTML(anFuture(),'data-ancopy')}</div>
     <div class="angrp">Three kinds of questioning</div><div class="anchips">${TSM_QTYPES.map(([k,q])=>`<button type="button" class="anchip" data-ancopy="${esc(q)}"><b>${k}:</b> ${esc(q)}</button>`).join('')}</div></div>
   <h3 style="font-family:var(--font-display);margin:18px 0 8px">Questions by strand · ${esc(K.label)}</h3>${crits}
   <div class="card" style="padding:16px 18px;margin-top:14px"><h3 style="margin:0 0 8px;font-family:var(--font-display)">My saved comments <span class="mini">(shared by EE and IA)</span></h3>
@@ -5841,9 +5948,9 @@ function aiPrompt(f){
 Mark it against these criteria:\n${aiCritBlock()}\n
 Return JSON only, with this shape:
 {"summary":"2-3 sentences on the overall quality","status":"on track | needs work | at risk","criteria":[{"id":"A","band":0,"max":0,"comment":"why this mark, citing the work"}],
-"issues":[{"type":"physics error | calculation | units / sig figs | uncertainty | missing | structure | referencing | language | integrity","severity":"high | medium | low","quote":"exact short phrase copied from the work (max 12 words)","page":1,"text":"what is wrong and why"}],
+"issues":[{"type":"physics error | calculation | units / sig figs | uncertainty | missing | structure | referencing | language | integrity","severity":"high | medium | low","quote":"exact short phrase copied from the work (max 12 words)","page":1,"criterion":"criterion id","text":"what is wrong and why (for the teacher, direct and specific)","generic":"an open-ended comment or question for the student about this place that points to the problem without correcting it or giving the answer (IB rules)"}],
 "strengths":["..."],"next":["most useful things for the student to do next"]}
-List up to 15 issues, most serious first. Quotes must be copied exactly from the text. Be specific and accurate; do not invent content.`+(f.kind==="rpf"?"":aiDetailPrompt());
+List up to 25 issues covering every place the student can gain marks, most serious first. Quotes must be copied exactly from the text. Be specific and accurate; do not invent content.`+(f.kind==="rpf"?"":aiDetailPrompt());
 }
 async function aiFileText(){const {f,kind}=anCur;
   if(kind==='pdf'){if(!wcRes())await wcStart();const r=wcCache[f.id];if(r&&r.blocks)return r.blocks.map(b=>(b.page?'[p.'+b.page+'] ':'')+b.text).join('\n');}
@@ -5928,6 +6035,42 @@ function aiGradeHTML(r){
   if(gens.length>1)h+=`<button type="button" class="btn sm" data-aicopy="${esc(gens.map(c=>c.id+': '+c.generic).join('\n'))}" style="width:100%;margin-top:6px">📋 Copy all generic feedback</button>`;
   return h;
 }
+// AI issues → comments on the file. Each issue keeps the AI's direct explanation as your private note, and the
+// student gets an open-ended generic comment at that exact place.
+const aiSortIss=r=>(r.issues||[]).slice().sort((x,y)=>({high:0,medium:1,low:2}[x.severity]??1)-({high:0,medium:1,low:2}[y.severity]??1));
+function aiGenOpts(x){const o=[];if(x.generic)o.push(x.generic);anGeneric((x.text||'')+' '+(x.type||'')).forEach(g=>o.push(g.t));return [...new Set(o)];}
+const aiGenPick={};
+const aiGenOf=(x,j)=>{const o=aiGenOpts(x);return o[(aiGenPick[j]||0)%o.length]||'';};
+const aiAdded=(e,f,x)=>anAnns(e).some(a=>a.fid===f.id&&a.from==='ai'&&a.quote===(x.quote||'').slice(0,500)&&a.note===(x.text||''));
+const anNorm=s=>s.replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,'-').replace(/\s+/g,' ').toLowerCase();
+// Where a quote sits: PDF → page boxes from the text positions; text/Word → character offsets. null if not found.
+async function anAnchorQuote(q,page){
+  if(!anCur||!q)return null;const nq=anNorm(q).trim();if(nq.length<3)return null;const tries=[nq,nq.slice(0,40),nq.slice(0,22)].filter((s,i,a)=>s.length>=6&&a.indexOf(s)===i);
+  if(anCur.kind==="pdf"&&anCur.pdf){const lib=await loadPdfJs();const pdf=anCur.pdf,n=pdf.numPages,order=[];if(page>=1&&page<=n)order.push(page);for(let p=1;p<=n;p++)if(p!==page)order.push(p);
+    for(const t of tries)for(const p of order){const pg=await pdf.getPage(p);const vp=pg.getViewport({scale:1});const tc=await pg.getTextContent();
+      let all='';const map=[];tc.items.forEach((it,k)=>{const s=anNorm((it.str||'')+(it.hasEOL?' ':''));for(let c=0;c<s.length;c++)map.push([k,c,s.length]);all+=s;});
+      const at=all.indexOf(t);if(at<0)continue;const end=at+(t===nq?nq.length:t.length);const parts={};
+      for(let c=at;c<end&&c<map.length;c++){const [k,ci,len]=map[c];(parts[k]=parts[k]||[ci,ci,len])[1]=ci;}
+      const rs=Object.entries(parts).map(([k,[a,b,len]])=>{const it=tc.items[k];const m=lib.Util.transform(vp.transform,it.transform);const h=Math.hypot(m[2],m[3])||10;
+        const x0=m[4],y0=m[5]-h,w=it.width*vp.scale||0;return [p,(x0+w*a/len)/vp.width,y0/vp.height,Math.max(0.01,w*(b-a+1)/len/vp.width),(h*1.15)/vp.height];}).filter(r=>r[3]>0);
+      if(rs.length)return {quote:q.slice(0,500),page:p,y:rs[0][2],rs:anMergeRects(rs)};}
+    return null;}
+  if(anCur.root){const w=document.createTreeWalker(anCur.root,NodeFilter.SHOW_TEXT);let all='',map=[],nd;
+    while(nd=w.nextNode()){const s=nd.nodeValue;for(let c=0;c<s.length;c++){const ch=anNorm(s[c]);if(ch===' '&&all.endsWith(' '))continue;all+=ch===''?' ':ch;map.push([nd,c]);}}
+    for(const t of tries){const at=all.indexOf(t);if(at<0)continue;const e2=Math.min(map.length-1,at+(t===nq?nq.length:t.length)-1);
+      const r=document.createRange();r.setStart(map[at][0],map[at][1]);r.setEnd(map[e2][0],map[e2][1]+1);const o=anTextOffsets(anCur.root,r);return {quote:q.slice(0,500),page:1,off:o,y:o.s};}}
+  return null;
+}
+function aiStrandFor(x){const c=K.crit.find(c=>c.id===(x.criterion||'').trim().toUpperCase());const g=anGuessStrand((x.text||'')+' '+(x.type||''));
+  if(c)return c.strands.some(s=>s.id===g)?g:c.strands[0].id;return g;}
+async function aiAddIssues(list){if(!anActive()){toast('Open the file in the Annotate view first');return;}const {e,f}=anCur;let n=0,miss=0;
+  for(const [x,j] of list){if(aiAdded(e,f,x))continue;let an=await anAnchorQuote(x.quote,+x.page||0);
+    if(!an&&anCur.kind==='pdf'&&x.page){an={quote:(x.quote||'').slice(0,500),page:+x.page,y:0.05,box:{p:+x.page,x:0.015,y:0.05,w:0.03,h:0.025}};miss++;}
+    if(!an){miss++;continue;}
+    const a={id:uid(),fid:f.id,fname:f.name,kind:'student',strand:aiStrandFor(x),safe:'Feedback',quote:an.quote,text:aiGenOf(x,j),note:x.text||'',page:an.page||1,y:an.y||0,at:Date.now(),by:(state.settings.me||'Atul Soral'),from:'ai'};
+    if(an.rs)a.rs=an.rs;if(an.off)a.off=an.off;if(an.box)a.box=an.box;a.quote=(x.quote||'').slice(0,500);anAnns(e).push(a);n++;}
+  eeTouch(e);anAfterChange(e);aiPanel();
+  toast((n?n+' comment'+(n>1?'s':'')+' added to the file':'Nothing new to add')+(miss?' · '+miss+(anCur.kind==='pdf'?' placed in the page margin (exact text not found)':' not found in the file — select the text and add it yourself'):''));}
 function aiPanelHTML(){
   if(!anActive())return `<div class="mini" style="padding:10px">Switch the viewer to <b>Annotate</b> and open a file to check it with AI.</div>`;
   const {e,f}=anCur,a=aiOf(e,f),busy=aiBusy===f.id;
@@ -5945,7 +6088,7 @@ function aiPanelHTML(){
     ${r.summary?`<p class="aip-sum">${esc(r.summary)}</p>`:''}
     <details open><summary>Suggested marks</summary>${crit}</details>
     ${a.how==="ia_assess"?"":aiGradeHTML(r)}
-    <details open><summary>${a.how==='ia_assess'?'To improve':'Mistakes & issues'} (${iss.length})</summary>${iss.map((x,j)=>`<div class="aip-i sev-${esc(x.severity||'medium')}"><div class="aip-ih"><span class="tag type">${esc(x.type||'issue')}</span>${x.page?`<span class="mini">p.${+x.page}</span>`:''}${x.quote?`<button type="button" class="btn sm ghost" data-aiq="${j}" title="Show in the file">↗ Find</button>`:''}</div>${x.quote?`<div class="aip-q">“${esc(x.quote)}”</div>`:''}<div>${esc(x.text||'')}</div></div>`).join('')||'<div class="mini">None listed.</div>'}</details>
+    <details open><summary>${a.how==="ia_assess"?"To improve":"Mistakes & issues"} (${iss.length})</summary>${a.how!=="ia_assess"&&iss.length?`<div style="display:flex;gap:6px;align-items:center;margin:4px 0 6px"><button type="button" class="btn sm primary" data-aiaddall>＋ Add all as comments</button><span class="mini">Your note = the problem · student sees only the generic comment</span></div>`:""}${iss.map((x,j)=>`<div class="aip-i sev-${esc(x.severity||'medium')}"><div class="aip-ih"><span class="tag type">${esc(x.type||'issue')}</span>${x.page?`<span class="mini">p.${+x.page}</span>`:''}${x.quote?`<button type="button" class="btn sm ghost" data-aiq="${j}" title="Show in the file">↗ Find</button>`:''}</div>${x.quote?`<div class="aip-q">“${esc(x.quote)}”</div>`:""}<div><b class="mini" style="color:var(--crit)">🔴 Problem:</b> ${esc(x.text||"")}</div>${a.how==="ia_assess"?"":`<div class="aip-gc2"><b class="mini">💬 For the student:</b> <span>${esc(aiGenOf(x,j))}</span><div style="display:flex;gap:5px;margin-top:4px;flex-wrap:wrap"><button type="button" class="btn sm ghost" data-aigalt="${j}" title="Another wording" style="padding:1px 7px;font-size:11.5px">↻ Other wording</button>${anActive()&&aiAdded(anCur.e,anCur.f,x)?`<span class="mini" style="color:var(--good);font-weight:700;align-self:center">✓ Added to the file</span>`:`<button type="button" class="btn sm primary" data-aiadd="${j}" style="padding:1px 8px;font-size:11.5px">＋ Add to file</button>`}</div></div>`}</div>`).join("")||"<div class=\"mini\">None listed.</div>"}</details>
     ${(r.strengths||[]).length?`<details><summary>Strengths (${r.strengths.length})</summary><ul>${r.strengths.map(s=>`<li>${esc(s)}</li>`).join('')}</ul></details>`:''}
     ${(r.next||[]).length?`<details><summary>Next steps (${r.next.length})</summary><ul>${r.next.map(s=>`<li>${esc(s)}</li>`).join('')}</ul></details>`:''}
     ${r.integrity&&r.integrity.note?`<details><summary>Integrity impression</summary><div class="mini">${esc(r.integrity.note)}</div></details>`:''}
@@ -5985,6 +6128,10 @@ function aiPanel(){
     p.onclick=ev=>{const t=ev.target;
       if(t.closest('[data-aimin]')){eeView.ai=eeView.ai==='min'?'open':'min';eeViewSave();aiPanel();return;}
       if(t.closest('[data-aix]')){eeView.ai=false;eeViewSave();aiPanel();return;}
+      const ad=t.closest('[data-aiadd],[data-aiaddall],[data-aigalt]');if(ad&&anActive()){const A=aiOf(anCur.e,anCur.f);const I=A&&A.res?aiSortIss(A.res):[];
+        if(ad.dataset.aigalt!=null){const j=+ad.dataset.aigalt;aiGenPick[j]=(aiGenPick[j]||0)+1;aiPanel();return;}
+        if(ad.dataset.aiadd!=null){const j=+ad.dataset.aiadd;if(I[j])aiAddIssues([[I[j],j]]);return;}
+        aiAddIssues(I.map((x,j)=>[x,j]));return;}
       const qt=t.closest('[data-aiqt]');if(qt){if(!aiFindQuote(qt.dataset.aiqt))toast('Couldn’t find that exact text in the file');return;}
       const cp=t.closest('[data-aicopy]');if(cp){navigator.clipboard.writeText(cp.dataset.aicopy).then(()=>toast('Copied'),()=>toast('Copy blocked'));return;}
       const d=t.closest('[data-aido]');if(d){if(d.dataset.aido==='diacopy'){aiDiaCopy();return;}if(d.dataset.aido==='diapaste'){aiDiaPaste();return;}if(d.dataset.aido==='run')aiRun();else if(d.dataset.aido==='clear'&&anActive()){const {e,f}=anCur;if(e.ai)delete e.ai[f.id];eeTouch(e);aiPanel();}return;}
@@ -6111,7 +6258,11 @@ function anCompose(anchor,kind,edit){
     <div class="ancomp-q">“${esc((a?a.quote:anchor.quote).slice(0,220))}${(a?a.quote:anchor.quote).length>220?'…':''}”${(a?a.page:anchor.page)?` <span class="mini">p.${a?a.page:anchor.page}</span>`:''}</div>
     <div class="fld-row" style="margin:0"><div class="fld" style="margin:0"><label>Strand</label><select id="anc_strand"><option value="">— not linked —</option>${strands}</select></div>
       <div class="fld" style="margin:0" id="anc_safef"><label>SAFE type</label><select id="anc_safe">${SAFE.map(([n])=>`<option ${(a?a.safe:'Feedback')===n?'selected':''}>${n}</option>`).join('')}</select></div></div>
-    <textarea id="anc_text" rows="3" placeholder="Write an open-ended comment or question…  (⌘ + Enter to save)">${esc(a?a.text:'')}</textarea>
+    <label class="mini" style="font-weight:700;display:block;margin:6px 0 2px">🔴 What’s wrong — write it directly <span style="font-weight:500">(your note, never shown to the student)</span></label>
+    <textarea id="anc_note" rows="2" placeholder="e.g. RQ has no core material or dimensions · mean at 10 V is wrong · unit missing">${esc(a?(a.kind==='private'?(a.note||a.text||''):(a.note||'')):'')}</textarea>
+    <div id="anc_stuwrap"><div class="mini" style="font-weight:700;margin:6px 0 2px">💡 Generic comments that fit — click one</div><div id="anc_gen" class="anchips"></div>
+    <label class="mini" style="font-weight:700;display:block;margin:6px 0 2px">💬 Comment for the student</label>
+    <textarea id="anc_text" rows="2" placeholder="Pick a generic comment above, or write an open-ended question…  (⌘ + Enter to save)">${esc(a&&a.kind!=='private'?a.text:'')}</textarea></div>
     <div id="anc_warn"></div>
     <details class="ancomp-help"><summary>Suggested wording (or use 📚 Bank)</summary><div id="anc_help"></div></details>
     <div class="ancomp-f"><label class="mini" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="anc_keep"> Save to my comments</label>
@@ -6127,19 +6278,30 @@ function anCompose(anchor,kind,edit){
   let k=kind;const ta=d.querySelector('#anc_text'),ss=d.querySelector('#anc_strand');
   const warn=()=>{const w=anCheck(ta.value,k);if(k==='student'&&!a&&nStu>=15)w.unshift('This file already has '+nStu+' comments for the student. The TSM says a draft must not be heavily annotated.');
     d.querySelector('#anc_warn').innerHTML=w.map(x=>`<div class="hintx">⚠ ${esc(x)}</div>`).join('');};
-  const help=()=>{d.querySelector('#anc_help').innerHTML=anWordingHTML(ss.value,'data-anins');d.querySelector('#anc_safef').style.display=k==='student'?'':'none';if(typeof fit==='function')fit();};
-  help();warn();ta.focus();
-  const dClear=eeDraftWire(K.key+'|comp|'+(a?a.id:fid+'|'+String(anchor.quote||'').slice(0,60)),['anc_text','anc_strand','anc_safe'],d,()=>{help();warn();});
+  const nt=d.querySelector('#anc_note');let autoS=false;
+  const gen=()=>{const g=anGeneric(nt.value,ss.value);d.querySelector('#anc_gen').innerHTML=g.map(x=>`<button type="button" class="anchip" data-angen="${esc(x.t)}" data-sid="${esc(x.sid)}">${esc(x.t)}</button>`).join('');
+    if(nt.value.trim()&&(!ss.value||autoS)){const s=anGuessStrand(nt.value);if(s&&[...ss.options].some(o=>o.value===s)){ss.value=s;autoS=true;}}};
+  const help=()=>{d.querySelector('#anc_help').innerHTML=anWordingHTML(ss.value,'data-anins');d.querySelector('#anc_safef').style.display=k==='student'?'':'none';d.querySelector('#anc_stuwrap').style.display=k==='student'?'':'none';gen();if(typeof fit==='function')fit();};
+  help();warn();(a&&a.kind!=='private'?ta:nt).focus();
+  nt.oninput=()=>{gen();if(typeof fit==='function')fit();};
+  nt.onkeydown=ev=>{if(ev.key==='Enter'&&(ev.metaKey||ev.ctrlKey)){ev.preventDefault();d.querySelector('[data-ansave]').click();}if(ev.key==='Escape')d.remove();};
+  const dClear=eeDraftWire(K.key+'|comp|'+(a?a.id:fid+'|'+String(anchor.quote||'').slice(0,60)),['anc_note','anc_text','anc_strand','anc_safe'],d,()=>{help();warn();});
   ta.onkeydown=ev=>{if(ev.key==='Enter'&&(ev.metaKey||ev.ctrlKey)){ev.preventDefault();d.querySelector('[data-ansave]').click();}if(ev.key==='Escape')d.remove();};
-  ss.onchange=()=>{help();if(eeView.bank&&ss.value){eeView.bankStrand=ss.value;eeViewSave();anBankPop(true);}};ta.oninput=warn;
+  ss.onchange=()=>{autoS=false;help();if(eeView.bank&&ss.value){eeView.bankStrand=ss.value;eeViewSave();anBankPop(true);}};ta.oninput=warn;
   d.onclick=ev=>{const t=ev.target;
     const kb=t.closest('[data-ankind]');if(kb){k=kb.dataset.ankind;d.querySelectorAll('[data-ankind]').forEach(b=>b.classList.toggle('on',b===kb));help();warn();return;}
+    const gn=t.closest('[data-angen]');if(gn){ta.value=gn.dataset.angen;if(gn.dataset.sid&&!ss.value&&[...ss.options].some(o=>o.value===gn.dataset.sid))ss.value=gn.dataset.sid;d.querySelectorAll('[data-angen]').forEach(b=>b.classList.toggle('on',b===gn));ta.focus();warn();return;}
     const ins=t.closest('[data-anins]');if(ins){const q=ins.dataset.anins;ta.value=(ta.value.trim()?ta.value.replace(/\s*$/,' '):'')+q;ta.focus();warn();const b=anMyBank().find(x=>x.text===q);if(b){b.used=(b.used||0)+1;}return;}
     if(t.closest('[data-ancancel]')){d.remove();return;}
     if(t.closest('[data-andel2]')){if(!confirm('Delete this comment?'))return;dClear();e.anns=anAnns(e).filter(x=>x.id!==a.id);eeTouch(e);d.remove();anAfterChange(e);return;}
-    if(t.closest('[data-ansave]')){const text=ta.value.trim();if(!text&&k==='student'){toast('Write the comment first');ta.focus();return;}dClear();
-      if(a){Object.assign(a,{kind:k,strand:ss.value,safe:k==='student'?d.querySelector('#anc_safe').value:'',text,editedAt:Date.now()});}
-      else{const n={id:uid(),fid:anCur.f.id,fname:anCur.f.name,kind:k,strand:ss.value,safe:k==='student'?d.querySelector('#anc_safe').value:'',quote:anchor.quote,text,page:anchor.page||1,y:anchor.y||0,at:Date.now(),by:(state.settings.me||'Atul Soral')};
+    if(t.closest('[data-ansave]')){let text=ta.value.trim();const note=nt.value.trim();
+      // Only a note written: keep it as a private marking note.
+      if(k==='student'&&!text&&note){k='private';}
+      if(k==='private'){text=note||text;}
+      if(!text){toast('Write what’s wrong, or pick a comment for the student');nt.focus();return;}dClear();
+      const nNote=k==='student'?note:'';
+      if(a){Object.assign(a,{kind:k,strand:ss.value,safe:k==='student'?d.querySelector('#anc_safe').value:'',text,note:nNote,editedAt:Date.now()});}
+      else{const n={id:uid(),fid:anCur.f.id,fname:anCur.f.name,kind:k,strand:ss.value,safe:k==='student'?d.querySelector('#anc_safe').value:'',quote:anchor.quote,text,note:nNote,page:anchor.page||1,y:anchor.y||0,at:Date.now(),by:(state.settings.me||'Atul Soral')};
         if(anchor.rs)n.rs=anchor.rs;if(anchor.off)n.off=anchor.off;if(anchor.box)n.box=anchor.box;anAnns(e).push(n);anSel=n.id;}
       if(d.querySelector('#anc_keep').checked&&text&&!anMyBank().some(b=>b.text===text))anMyBank().push({id:uid(),text,strand:ss.value,used:1});
       window.getSelection().removeAllRanges();eeTouch(e);d.remove();anAfterChange(e);toast(a?'Comment saved':'Comment added');}
@@ -6157,7 +6319,7 @@ document.addEventListener('focusin',ev=>{const t=ev.target;if(t&&(t.tagName==='T
 function anBankTarget(){const c=$('#anc_text');if(c)return c;return anBankLastTa&&document.body.contains(anBankLastTa)&&anBankLastTa.offsetParent?anBankLastTa:null;}
 function anBankPopBody(){
   const sid=eeView.bankStrand||'';const tab=eeView.bankTab||'words';
-  if(tab==='tsm')return `<div class="angrp">Issue → TSM comment</div>${TSM_SAMPLES.map((x,j)=>`<div class="anbp-pair"><div class="mini">${j+1}. ${esc(x[0])}</div><button type="button" class="anchip" data-anpopins="${esc(x[1])}">${esc(x[1])}</button></div>`).join('')}`;
+  if(tab==="tsm")return `<div class="angrp">Issue → ${K.key==="ee"?"TSM comment":"IA comment"}</div>${anSamples().map((x,j)=>`<div class="anbp-pair"><div class="mini">${j+1}. ${esc(x[0])}</div><button type="button" class="anchip" data-anpopins="${esc(x[1])}">${esc(x[1])}</button></div>`).join('')}`;
   if(tab==='rules')return `<div class="angrp">SAFE comment types</div>${SAFE.map(([n,d,c])=>`<div style="border-left:4px solid ${c};padding:3px 8px;margin:4px 0;font-size:12.5px"><b style="color:${c}">${n}</b> · ${esc(d)}</div>`).join('')}
     <div class="angrp">Supervisors must not</div><ul style="margin:0;padding-left:18px;font-size:12.5px">${TSM_CANNOT.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
   return anWordingHTML(sid,'data-anpopins');
@@ -6174,7 +6336,7 @@ function anBankPop(open){
   const tab=eeView.bankTab||'words';
   d.classList.toggle('min',!!eeView.bankMin);
   d.innerHTML=`<div class="anbp-h" title="Drag to move"><b>📚 Comment bank</b><span style="margin-left:auto;display:flex;gap:2px"><button type="button" class="x" data-anbpmin title="${eeView.bankMin?'Expand':'Minimise'}">${eeView.bankMin?'▢':'–'}</button><button type="button" class="x" data-anbpx title="Close">×</button></span></div>
-    <div class="anbp-c"><div class="wk-toggle" style="margin-bottom:6px">${[['words','Wording'],['tsm','TSM examples'],['rules','SAFE & rules']].map(([k,l])=>`<button type="button" class="wk ${tab===k?'on':''}" data-anbptab="${k}">${l}</button>`).join('')}</div>
+    <div class="anbp-c"><div class="wk-toggle" style="margin-bottom:6px">${[['words','Wording'],['tsm',K.key==='ee'?'TSM examples':'IA examples'],['rules','SAFE & rules']].map(([k,l])=>`<button type="button" class="wk ${tab===k?'on':''}" data-anbptab="${k}">${l}</button>`).join('')}</div>
     ${tab==='words'?`<select id="anbp_strand" style="width:100%;margin-bottom:6px"><option value="">All strands</option>${strands}</select>`:''}
     <input type="text" id="anbp_q" placeholder="Search wording…" value="${esc(eeView.bankQ||'')}" style="width:100%;margin-bottom:4px">
     <div class="mini" id="anbp_hint" style="margin-bottom:4px"></div>
@@ -6212,7 +6374,7 @@ function anItemHTML(a,num,e){const s=a.strand?anStrandName(a.strand):'';
     <div class="anitem-h"><span class="annum">${num||'•'}</span><span class="tag ${a.kind==='student'?'cat':'type'}">${a.kind==='student'?'💬 Student':'🔒 Private'}</span>${a.safe&&a.kind==='student'?`<span class="tag subj">${esc(a.safe)}</span>`:''}${s?`<span class="tag subj">${esc(s)}</span>`:''}<span class="mini">p.${a.page||1}</span>
       <span style="margin-left:auto;display:flex;gap:4px"><button type="button" class="btn sm ghost" data-anjump="${a.id}" title="Show in the file">↗</button><button type="button" class="btn sm ghost" data-anedit="${a.id}" title="Edit">✎</button>${a.kind==='private'&&a.strand?`<button type="button" class="btn sm ghost" data-antoev="${a.id}" title="Copy to the strand's evidence note">⤵</button>`:''}<label class="mini" title="Tick when the student has dealt with this (e.g. in the final)" style="display:flex;align-items:center;gap:3px"><input type="checkbox" data-andone="${a.id}" ${a.done?'checked':''}>addressed</label></span></div>
     <div class="anitem-q">“${esc(a.quote.slice(0,160))}${a.quote.length>160?'…':''}”</div>
-    ${a.text?`<div class="anitem-t">${esc(a.text)}</div>`:''}</div>`;}
+    ${a.note?`<div class="anitem-n" title="Your note — not shown to the student">🔴 ${esc(a.note)}</div>`:""}${a.text?`<div class="anitem-t">${a.note?"💬 ":""}${esc(a.text)}</div>`:""}</div>`;}
 function anListHTML(e){
   const files=e.files.filter(f=>anFileAnns(e,f.id).length||(anCur&&anCur.f&&anCur.f.id===f.id));
   const cur=anCur&&anCur.e===e?anCur.f:null;
@@ -6251,7 +6413,7 @@ function anStrandHelp(e,sid){const c=K.crit.find(c=>c.strands.some(s=>s.id===sid
     <div class="modal-body"><div class="angrp">Descriptor words by band (use them in your evidence note)</div>
       ${s.levels.map((l,j)=>`<div style="display:flex;gap:8px;font-size:13px;margin:4px 0"><b style="min-width:34px">${eeBL(c.bands[j])}</b><button type="button" class="anchip" data-anins2="${esc('Band '+eeBL(c.bands[j])+': '+l[0])}" style="text-align:left">${esc(l[0])}</button></div>`).join('')}
       <div class="angrp">Evidence starters</div><div class="anchips">${anChipsHTML(['Evidence on p.'+eePage+': ','Meets "'+(s.levels[s.levels.length-1][1]||'top band')+'" because ','Not yet "'+(s.levels[s.levels.length-1][1]||'top band')+'" because ','Best fit is the middle band because ','Credited elsewhere (not deducted twice): '],'data-anins2')}</div>
-      <div class="angrp">Questions you could ask the student</div><div class="anchips">${anChipsHTML((AN_STEMS[sid]||[]).concat(TSM_SAMPLES.filter(x=>x[2].includes(sid)).map(x=>x[1])),'data-anins2')}</div>
+      <div class="angrp">Questions you could ask the student</div><div class="anchips">${anChipsHTML((AN_STEMS[sid]||[]).concat(anSamples().filter(x=>x[2].includes(sid)).map(x=>x[1])),'data-anins2')}</div>
       <p class="mini">Click to add to the ${esc(s.id)} evidence note.</p></div>
     <div class="modal-foot"><button class="btn" data-close>Done</button></div>`);
   document.querySelectorAll('[data-anins2]').forEach(b=>b.onclick=()=>{if(e.finalised){toast('This checklist is finalised');return;}const D=eeCk(e);D.nt[sid]=((D.nt[sid]||'').replace(/\s*$/,'')+(D.nt[sid]?' ':'')+b.dataset.anins2).trim();eeTouch(e);eeRefreshCk(e);b.style.opacity=.5;toast('Added');});
@@ -6304,7 +6466,7 @@ async function anAnnotatedPdf(e,f,withPrivate){
     const newPage=()=>{pg=doc.addPage([PW,PH]);y=PH-M;};newPage();
     pg.drawText(anAnsi(K.label+' - comments on '+f.name),{x:M,y,size:13,font:bold});y-=18;
     pg.drawText(anAnsi(eeName(e)+'  -  '+new Date().toLocaleDateString()+(withPrivate?'  -  includes private notes':'')),{x:M,y,size:9,font,color:rgb(0.4,0.43,0.5)});y-=22;
-    list.forEach(a=>{const q=anWrapLines(font,8.5,anAnsi('"'+a.quote.slice(0,300)+'"'),wid),t=anWrapLines(font,10,anAnsi(a.text||''),wid);const need=16+q.length*11+t.length*13+10;
+    list.forEach(a=>{const q=anWrapLines(font,8.5,anAnsi('"'+a.quote.slice(0,300)+'"'),wid),t=anWrapLines(font,10,anAnsi((a.text||'')+(withPrivate&&a.note?'\n[Your note] '+a.note:'')),wid);const need=16+q.length*11+t.length*13+10;
       if(y-need<M)newPage();pg.drawCircle({x:M+8,y:y-4,size:8,color:col(a)});const s=String(num[a.id]);pg.drawText(s,{x:M+8-bold.widthOfTextAtSize(s,8.5)/2,y:y-7,size:8.5,font:bold});
       pg.drawText(anAnsi('Page '+(a.page||1)+(a.kind==='private'?'  -  private note':'')+(a.safe?'  -  '+a.safe:'')+(a.strand?'  -  '+a.strand:'')),{x:M+24,y:y-7,size:8.5,font:bold,color:rgb(0.4,0.43,0.5)});y-=20;
       q.forEach(l=>{pg.drawText(l,{x:M+24,y,size:8.5,font,color:rgb(0.42,0.45,0.52)});y-=11;});y-=2;t.forEach(l=>{pg.drawText(l,{x:M+24,y,size:10,font});y-=13;});y-=10;});
