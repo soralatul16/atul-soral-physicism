@@ -26,6 +26,7 @@
     ['sims/myp-pressure-fluids.html',     'Exam prep',       'sims/myp-pressure-exam.html',     'Pressure & fluids',    '2026-10-15'],
     ['sims/myp-atomic-physics.html',      'Exam prep',       'sims/myp-atomic-exam.html',       'Atomic physics',       '2026-11-01'],
     ['sims/myp-astrophysics.html',        'Exam prep',       'sims/myp-astrophysics-exam.html', 'Astrophysics',         '2026-11-10'],
+    ['sims/myp-kinematics.html',          'Exam prep',       'sims/myp-kinematics-exam.html',   'Kinematics',           '2026-12-02'],
     ['sims/dp-b5-current-circuits.html',  'Exam prep',       'sims/dp-b5-exam.html',            'B.5 Current and circuits', '2026-11-30'],
     ['sims/dp-c1-shm.html',               'Exam prep',       'sims/dp-c1-exam.html',            'C.1 Simple harmonic motion', '2026-11-30'],
     ['sims/dp-e3-radioactive-decay.html', 'Exam prep',       'sims/dp-e3-exam.html',            'E.3 Radioactive decay', '2026-11-26'],
