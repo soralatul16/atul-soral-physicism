@@ -539,6 +539,10 @@
   .aip-i{border-left:3px solid var(--warn);background:var(--surface-2);border-radius:6px;padding:6px 9px;margin:6px 0}.aip-i.sev-high{border-left-color:var(--crit)}.aip-i.sev-low{border-left-color:var(--line-strong)}
   .aip-ih{display:flex;gap:6px;align-items:center;margin-bottom:3px}.aip-ih button{margin-left:auto}
   .aip-q{font-style:italic;color:var(--ink-soft);font-size:12px;margin-bottom:2px}
+  .aip-gd>summary,.aip-gc>summary{cursor:pointer}.aip-gc{border-bottom:1px dashed var(--line);padding:5px 0}.aip-gc[open]{background:var(--surface-2);border-radius:7px;padding:5px 7px;margin:3px -3px}
+  .aip-ck{display:flex;gap:7px;align-items:flex-start;padding:5px 0;border-top:1px solid var(--line);font-size:12.5px}.aip-ck>span{width:14px;flex-shrink:0;text-align:center}
+  .aip-w{border-left:3px solid var(--warn);padding:4px 8px;margin:5px 0;font-size:12.5px;background:var(--surface);border-radius:5px}.aip-w s{color:var(--crit)}
+  .aip-gen{margin-top:7px;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--surface);display:grid;gap:3px;justify-items:start}
   .aip ul{margin:4px 0;padding-left:18px}.aip-foot{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
   .aip-dia{margin-top:10px;background:var(--surface-2);border-radius:8px;padding:6px 9px!important}.aip-dia summary{font-weight:700;color:var(--brand);font-size:12.5px}
   .aip-setup{margin-top:10px}.aip-setup summary{font-weight:600;color:var(--brand);font-size:12.5px}
@@ -5839,7 +5843,7 @@ Return JSON only, with this shape:
 {"summary":"2-3 sentences on the overall quality","status":"on track | needs work | at risk","criteria":[{"id":"A","band":0,"max":0,"comment":"why this mark, citing the work"}],
 "issues":[{"type":"physics error | calculation | units / sig figs | uncertainty | missing | structure | referencing | language | integrity","severity":"high | medium | low","quote":"exact short phrase copied from the work (max 12 words)","page":1,"text":"what is wrong and why"}],
 "strengths":["..."],"next":["most useful things for the student to do next"]}
-List up to 15 issues, most serious first. Quotes must be copied exactly from the text. Be specific and accurate; do not invent content.`;
+List up to 15 issues, most serious first. Quotes must be copied exactly from the text. Be specific and accurate; do not invent content.`+(f.kind==="rpf"?"":aiDetailPrompt());
 }
 async function aiFileText(){const {f,kind}=anCur;
   if(kind==='pdf'){if(!wcRes())await wcStart();const r=wcCache[f.id];if(r&&r.blocks)return r.blocks.map(b=>(b.page?'[p.'+b.page+'] ':'')+b.text).join('\n');}
@@ -5871,6 +5875,59 @@ function aiFindQuote(q){if(!q||!anActive())return false;q=q.replace(/\s+/g,' ').
   const els=[...box.querySelectorAll('.andoc p,.andoc li,.andoc td,.andoc h1,.andoc h2,.andoc h3,.andoc h4,.andoc .wcl')];
   const el=els.find(x=>x.textContent.replace(/\s+/g,' ').toLowerCase().includes(q.slice(0,40)));
   if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('aiflash');setTimeout(()=>el.classList.remove('aiflash'),2600);return true;}return false;}
+// Grading details: for each criterion, the exact points checked (found / partly / missing), what precisely is missing,
+// an example of what it should say, why this band and not the one above, and one line of generic feedback for the student.
+const AI_POINTS={
+  ia:{RD:['Research question names the independent variable with its range and unit','Research question names the dependent variable and how it is measured','Research question names the system: material, dimensions, specific apparatus (e.g. coil turns, core material, wire gauge)','Background theory is relevant and linked to the research question','Controlled variables: what, how controlled, why it matters','Method is reproducible: apparatus with sizes and resolution, clear steps, number of IV levels and trials','Enough data: at least 5 IV levels and repeats','Safety, ethical and environmental points'],
+    DA:['Raw data tables: titles, units and uncertainties in headers','Consistent decimal places / significant figures matching the instrument','Processing shown with a worked example','Uncertainties propagated correctly','Graph: labelled axes with units, error bars, best-fit line, gradient (and intercept) with uncertainty','Processed values match the raw data (no changed numbers)'],
+    CO:['Conclusion answers the research question directly, with values from the data','Conclusion is justified by the analysis (trend, gradient, uncertainty, fit)','Compared with accepted theory or published values, with a source','Claims are in proportion to the evidence (no “proves”, range stated)'],
+    EV:['Methodological weaknesses identified, most significant first','Effect of each weakness on the results explained (direction / size)','Improvements are realistic and specific (named equipment / change)','Realistic extensions to the investigation']},
+  ee:{A:['Research question is clearly stated, focused and answerable within 4,000 words','Research question names the specific system, material, dimensions or conditions','Methods / sources are appropriate to the question','Structure supports the argument (sections, headings, logical order)'],
+    B:['Physics knowledge is accurate and relevant to the question','Subject terminology and notation used correctly','Sources are relevant, reliable and used to support the argument'],
+    C:['Data / sources are analysed, not just described','A clear line of argument runs through the essay','Points are supported by evidence (data, calculations, citations)','Calculations and units are correct'],
+    D:['Discussion links findings back to the research question','Evaluation of the method / sources and their limitations','Conclusion is consistent with the argument and the evidence','Unresolved questions or further research identified'],
+    E:['RPPF shows the thinking behind decisions, not just events','Shows how the plan changed and why','Shows personal engagement and what was learned']}};
+function aiPointsBlock(){const P=AI_POINTS[K.key]||{};return EE_C.map(c=>c.id+': '+((P[c.id]||c.strands.map(s=>s.name)).map((x,i)=>(i+1)+') '+x).join(' '))).join('\n');}
+function aiDetailPrompt(){
+  return `\n\nAlso give grading details for the teacher (not the student). For EVERY criterion add to its object:
+"why":"which band descriptor this matches and exactly why it is not the band above",
+"toNext":["specific changes that would lift it one band"],
+"checks":[{"point":"the point checked","status":"yes | partly | no","found":"exact quote from the work, or 'not found'","detail":"what exactly is missing or wrong — name the specific missing item (e.g. which material, dimension, unit, range, uncertainty, source)","fix":"a concrete example of what it should say or include"}],
+"generic":"one sentence of general feedback a teacher may give the student without correcting the work (IB rules)".
+Check these points for each criterion:\n${aiPointsBlock()}
+Add a top-level "rq":{"quote":"the research question exactly as written","elements":[{"name":"independent variable + range + unit | dependent variable + how measured | system: material / dimensions / apparatus | conditions or context | measurable and answerable","status":"yes | partly | no","detail":"what exactly is there or missing"}],"wording":[{"quote":"exact words","problem":"why the wording is weak (vague, ambiguous, wrong term, not measurable)","better":"precise wording"}],"model":"an example of a well-formed version, for the teacher only"}.
+Add a top-level "wording":[{"quote":"exact words from the work","problem":"what is wrong (wrong term, vague, contradictory, grammar that changes the meaning)","better":"better wording","criterion":"id"}] with up to 12 items.
+Keep every field short and specific to this work. Do not give generic advice.`;}
+function aiHasDetails(r){return !!(r&&(r.rq||(r.wording||[]).length||(r.criteria||[]).some(c=>c.checks||c.why||c.toNext)));}
+const AI_ST={yes:['✓','var(--good)'],partly:['◐','var(--warn)'],no:['✗','var(--crit)']};
+const aiSt=s=>AI_ST[(s||'').toLowerCase().trim()]||AI_ST.partly;
+const aiFind=q=>q&&!/^not found$/i.test(q.trim())?`<button type="button" class="btn sm ghost" data-aiqt="${esc(q)}" title="Show in the file" style="padding:0 5px;font-size:11px">↗</button>`:'';
+function aiGradeHTML(r){
+  if(!aiHasDetails(r))return `<details class="aip-gd"><summary>🔍 Grading details</summary><div class="mini" style="margin:6px 0">This check was made before grading details existed. Click <b>↻ Check again</b> (or use <b>Check with Dia</b>) to get, for each criterion: exactly what is missing, an example of what it should say, why this band and not the one above, and a line of generic feedback.</div></details>`;
+  let h='';
+  if(r.rq){const q=r.rq;
+    h+=`<details class="aip-gd" open><summary>🎯 Research question</summary>
+      ${q.quote?`<div class="aip-q" style="font-style:normal;font-size:12.5px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:6px 8px;margin:6px 0">“${esc(q.quote)}” ${aiFind(q.quote)}</div>`:'<div class="mini" style="color:var(--crit)">No clear research question found.</div>'}
+      ${(q.elements||[]).map(x=>{const s=aiSt(x.status);return `<div class="aip-ck"><span style="color:${s[1]};font-weight:800">${s[0]}</span><div><b>${esc(x.name||'')}</b>${x.detail?`<div class="mini">${esc(x.detail)}</div>`:''}</div></div>`;}).join('')}
+      ${(q.wording||[]).length?`<div class="mini" style="font-weight:700;margin:7px 0 2px">Wording</div>${q.wording.map(w=>`<div class="aip-w"><div><s>${esc(w.quote||'')}</s> → <b>${esc(w.better||'')}</b></div>${w.problem?`<div class="mini">${esc(w.problem)}</div>`:''}</div>`).join('')}`:''}
+      ${q.model?`<div class="mini" style="font-weight:700;margin:7px 0 2px">A well-formed version (for you only)</div><div class="aip-w" style="border-left-color:var(--good)">${esc(q.model)}</div>`:''}</details>`;}
+  h+=`<details class="aip-gd" open><summary>🔍 Grading details by criterion</summary>${(r.criteria||[]).map((c,j)=>{const C=EE_C.find(x=>x.id===c.id)||EE_C[j];const ck=c.checks||[];
+    const miss=ck.filter(x=>!/^yes/i.test(x.status||'')).length;
+    return `<details class="aip-gc"><summary><b>${esc(C?C.id+' · '+C.name:c.id)}</b> <span class="mini">${+c.band||0}/${+c.max||(C&&C.max)||0}${ck.length?' · '+miss+' to fix':''}</span></summary>
+      ${c.why?`<div class="mini" style="margin:5px 0"><b>Why this band:</b> ${esc(c.why)}</div>`:''}
+      ${ck.map(x=>{const s=aiSt(x.status);return `<div class="aip-ck"><span style="color:${s[1]};font-weight:800">${s[0]}</span><div style="min-width:0"><b>${esc(x.point||'')}</b>
+        ${x.found&&!/^not found$/i.test(x.found)?`<div class="aip-q">“${esc(x.found)}” ${aiFind(x.found)}</div>`:x.found?'<div class="mini" style="color:var(--crit)">Not found in the work</div>':''}
+        ${x.detail&&!/^yes/i.test(x.status||'')?`<div class="mini" style="color:var(--ink)"><b>Missing / wrong:</b> ${esc(x.detail)}</div>`:x.detail?`<div class="mini">${esc(x.detail)}</div>`:''}
+        ${x.fix&&!/^yes/i.test(x.status||'')?`<div class="mini" style="color:var(--good)"><b>Should include:</b> ${esc(x.fix)}</div>`:''}</div></div>`;}).join('')}
+      ${(c.toNext||[]).length?`<div class="mini" style="font-weight:700;margin:7px 0 2px">To reach the next band</div><ul class="mini" style="margin:0;padding-left:16px">${[].concat(c.toNext).map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}
+      ${c.generic?`<div class="aip-gen"><div class="mini" style="font-weight:700">Generic feedback you can give</div><div style="font-size:12.5px">${esc(c.generic)}</div><button type="button" class="btn sm ghost" data-aicopy="${esc(c.generic)}" style="padding:1px 6px;font-size:11px">📋 Copy</button></div>`:''}
+    </details>`;}).join('')}</details>`;
+  const W=r.wording||[];
+  if(W.length)h+=`<details class="aip-gd"><summary>✍️ Exact wording problems (${W.length})</summary>${W.map(w=>`<div class="aip-w">${w.criterion?`<span class="tag type" style="font-size:10.5px">${esc(w.criterion)}</span> `:''}<s>${esc(w.quote||'')}</s> ${aiFind(w.quote)}<div>→ <b>${esc(w.better||'')}</b></div>${w.problem?`<div class="mini">${esc(w.problem)}</div>`:''}</div>`).join('')}</details>`;
+  const gens=(r.criteria||[]).filter(c=>c.generic);
+  if(gens.length>1)h+=`<button type="button" class="btn sm" data-aicopy="${esc(gens.map(c=>c.id+': '+c.generic).join('\n'))}" style="width:100%;margin-top:6px">📋 Copy all generic feedback</button>`;
+  return h;
+}
 function aiPanelHTML(){
   if(!anActive())return `<div class="mini" style="padding:10px">Switch the viewer to <b>Annotate</b> and open a file to check it with AI.</div>`;
   const {e,f}=anCur,a=aiOf(e,f),busy=aiBusy===f.id;
@@ -5887,6 +5944,7 @@ function aiPanelHTML(){
   return head+`<div class="aip-top"><span class="tag" style="font-weight:700">${esc((r.status||'').toUpperCase()||'AI VIEW')}</span><span class="aip-tot">AI <b>${tot}</b>/${max}</span>${myT&&myT.any?`<span class="aip-tot">You <b>${myT.t}</b>${myT.done?'':'+'}/${K.total}</span>`:''}</div>
     ${r.summary?`<p class="aip-sum">${esc(r.summary)}</p>`:''}
     <details open><summary>Suggested marks</summary>${crit}</details>
+    ${a.how==="ia_assess"?"":aiGradeHTML(r)}
     <details open><summary>${a.how==='ia_assess'?'To improve':'Mistakes & issues'} (${iss.length})</summary>${iss.map((x,j)=>`<div class="aip-i sev-${esc(x.severity||'medium')}"><div class="aip-ih"><span class="tag type">${esc(x.type||'issue')}</span>${x.page?`<span class="mini">p.${+x.page}</span>`:''}${x.quote?`<button type="button" class="btn sm ghost" data-aiq="${j}" title="Show in the file">↗ Find</button>`:''}</div>${x.quote?`<div class="aip-q">“${esc(x.quote)}”</div>`:''}<div>${esc(x.text||'')}</div></div>`).join('')||'<div class="mini">None listed.</div>'}</details>
     ${(r.strengths||[]).length?`<details><summary>Strengths (${r.strengths.length})</summary><ul>${r.strengths.map(s=>`<li>${esc(s)}</li>`).join('')}</ul></details>`:''}
     ${(r.next||[]).length?`<details><summary>Next steps (${r.next.length})</summary><ul>${r.next.map(s=>`<li>${esc(s)}</li>`).join('')}</ul></details>`:''}
@@ -5927,6 +5985,8 @@ function aiPanel(){
     p.onclick=ev=>{const t=ev.target;
       if(t.closest('[data-aimin]')){eeView.ai=eeView.ai==='min'?'open':'min';eeViewSave();aiPanel();return;}
       if(t.closest('[data-aix]')){eeView.ai=false;eeViewSave();aiPanel();return;}
+      const qt=t.closest('[data-aiqt]');if(qt){if(!aiFindQuote(qt.dataset.aiqt))toast('Couldn’t find that exact text in the file');return;}
+      const cp=t.closest('[data-aicopy]');if(cp){navigator.clipboard.writeText(cp.dataset.aicopy).then(()=>toast('Copied'),()=>toast('Copy blocked'));return;}
       const d=t.closest('[data-aido]');if(d){if(d.dataset.aido==='diacopy'){aiDiaCopy();return;}if(d.dataset.aido==='diapaste'){aiDiaPaste();return;}if(d.dataset.aido==='run')aiRun();else if(d.dataset.aido==='clear'&&anActive()){const {e,f}=anCur;if(e.ai)delete e.ai[f.id];eeTouch(e);aiPanel();}return;}
       const q=t.closest('[data-aiq]');if(q&&anActive()){const a=aiOf(anCur.e,anCur.f);const x=a&&a.res&&(a.res.issues||[]).slice().sort((x,y)=>({high:0,medium:1,low:2}[x.severity]??1)-({high:0,medium:1,low:2}[y.severity]??1))[+q.dataset.aiq];
         if(x&&!aiFindQuote(x.quote))toast('Couldn’t find that phrase in the file'+(x.page?' (look on p.'+x.page+')':''));}};}
