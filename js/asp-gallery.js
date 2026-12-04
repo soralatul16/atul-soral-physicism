@@ -29,6 +29,7 @@
     ['sims/myp-kinematics.html',          'Exam prep',       'sims/myp-kinematics-exam.html',   'Kinematics',           '2026-12-02'],
     ['sims/dp-b5-current-circuits.html',  'Exam prep',       'sims/dp-b5-exam.html',            'B.5 Current and circuits', '2026-11-30'],
     ['sims/dp-c1-shm.html',               'Exam prep',       'sims/dp-c1-exam.html',            'C.1 Simple harmonic motion', '2026-11-30'],
+    ['sims/dp-c2-wave-model.html',      'Exam prep',       'sims/dp-c2-exam.html',            'C.2 Wave model',       '2026-12-04'],
     ['sims/dp-c4-standing-waves.html',  'Exam prep',       'sims/dp-c4-exam.html',            'C.4 Standing waves & resonance', '2026-12-03'],
     ['sims/dp-e3-radioactive-decay.html', 'Exam prep',       'sims/dp-e3-exam.html',            'E.3 Radioactive decay', '2026-11-26'],
     ['sims/dp-e4-fission.html',           'Exam prep',       'sims/dp-e4-exam.html',            'E.4 Fission',           '2026-11-26'],
