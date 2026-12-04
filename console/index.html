@@ -607,6 +607,7 @@
     <button class="nav-btn" data-view="tasks"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Tasks &amp; Deadlines<span class="nav-badge" id="nb-tasks">0</span></button>
     <button class="nav-btn" data-view="corrections"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Exam Corrections<span class="nav-badge" id="nb-corr">0</span></button>
     <button class="nav-btn" data-view="students"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 11h-6M22 15h-6"/></svg>Students<span class="nav-badge" id="nb-students">0</span></button>
+    <button class="nav-btn" data-view="assess"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>Assessments</button>
     <button class="nav-btn" data-view="ia"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 2v6l-5 9a2 2 0 0 0 1.8 3h12.4a2 2 0 0 0 1.8-3l-5-9V2"/><path d="M8 2h8M7 15h10"/></svg>Internal Assessment<span class="nav-badge" id="nb-ia">0</span></button>
     <button class="nav-btn" data-view="ee"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h7M9 11h5"/></svg>Extended Essay<span class="nav-badge" id="nb-ee">0</span></button>
     <button class="nav-btn" data-view="teachers"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>Teachers<span class="nav-badge" id="nb-staff">0</span></button>
@@ -1028,7 +1029,7 @@ function corrState(c){
 }
 
 /* ===================== Render router ===================== */
-function go(v){view=v;state.view=v;meetingOpenId=null;lpOpenId=null;lpOpenId=null;eeOpenId=null;eeViewFid=null;eePane='check';if(typeof anHideTool==='function')anHideTool();taskSelMode=false;taskSel.clear();save();render();highlightNav();closeMobileNav();}
+function go(v){view=v;state.view=v;meetingOpenId=null;lpOpenId=null;stuReportId=null;lpOpenId=null;eeOpenId=null;eeViewFid=null;eePane='check';if(typeof anHideTool==='function')anHideTool();taskSelMode=false;taskSel.clear();save();render();highlightNav();closeMobileNav();}
 function highlightNav(){document.querySelectorAll('.nav-btn[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));}
 function refreshBadges(){
   $('#nb-tasks').textContent=openTasks().length;
@@ -1065,7 +1066,8 @@ function render(){
     else if(view==='outline')el.innerHTML=renderOutline();
     else if(view==='meetings')el.innerHTML=renderMeetings();
     else if(view==='lessons')el.innerHTML=renderLessons();
-    else if(view==='students')el.innerHTML=renderStudents();
+    else if(view==='students')el.innerHTML=(stuReportId&&state.ias.some(x=>x.id===stuReportId))?renderStuReport(state.ias.find(x=>x.id===stuReportId)):renderStudents();
+    else if(view==='assess')el.innerHTML=renderAssess();
     else if(view==='trash')el.innerHTML=renderTrash();
     else if(view==='documents')el.innerHTML=renderDocs();
     else if(view==='ee'){akUse('ee');el.innerHTML=renderEE();}
@@ -1076,6 +1078,8 @@ function render(){
     if(!searchQ&&(view==='ee'||view==='ia'))bindEE();
     if(!searchQ&&view==='lessons')bindLessons();
     if(!searchQ&&view==='dashboard')bindDashLessons();
+    if(!searchQ&&view==='assess')bindAssess();
+    if(!searchQ&&view==='students'&&stuReportId)bindStuReport();
     try{anBankPopSync();if(!$('#ee_ckwrap')){const w=$('#wc_panel');if(w)w.remove();}aiPanel();}catch(x){}
     document.querySelectorAll('[data-eesearch]').forEach(r=>r.onclick=()=>{const [k,id]=r.dataset.eesearch.split('|');searchQ='';const g=$('#globalSearch');if(g)g.value='';go(k);eeOpenId=id;eeTab='check';render();});
   }catch(err){
@@ -1617,7 +1621,7 @@ function studentRow(i){
   return `<tr data-sopen="${i.id}" style="cursor:pointer${stuSel.has(i.id)?';background:var(--brand-soft,rgba(99,102,241,.08))':''}${iaUrgent(i)?';box-shadow:inset 3px 0 0 var(--crit)':''}">
     <td style="${TD};text-align:center"><input type="checkbox" data-scheck="${i.id}" ${stuSel.has(i.id)?'checked':''}></td>
     <td style="${TD}">${esc((i.grade||'').replace('Grade ','Gr '))}</td>
-    <td style="${TD};font-weight:600">${i.flagged?'🚩 ':''}${esc(i.student||'')}</td>
+    <td style="${TD};font-weight:600">${i.flagged?"🚩 ":""}${esc(i.student||"")}${asTag(i)}</td>
     <td style="${TD};color:var(--ink-mute)">${esc(i.sid||'')}</td>
     <td style="${TD}">${isDP(i.grade)?(i.hl?`<span class="tag ${i.hl==='HL'?'cat':'subj'}">${esc(i.hl)}</span>`:''):'<span class="mini">IGCSE</span>'}${i.ee?' <span class="tag" style="background:var(--brand-soft,rgba(99,102,241,.12));color:var(--brand)">EE</span>':''}</td>
     <td style="${TD}">${i.block?esc(i.block):''}</td>
@@ -1682,7 +1686,7 @@ function renderStudents(){
     <button class="btn sm danger" data-bulk="delete">Delete</button>
     <button class="btn sm" data-bulk="clear" style="margin-left:auto">Clear</button>
   </div>`:'';
-  return `${pageHead('Students','Your full student directory — class, HL/SL, block and teacher. Click a student to edit, or tick several to change teacher/block/class or delete in bulk.')}
+  return `${pageHead('Students','Your full student directory — class, HL/SL, block and teacher. Click a student for their full report (marks, IA &amp; EE), or tick several to change teacher/block/class or delete in bulk.')}
   ${privacyNote()}
   <div style="display:flex;gap:9px;flex-wrap:wrap;margin:4px 0 12px">
     <button class="btn primary" data-saddnew><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>Add student</button>
@@ -2819,6 +2823,192 @@ function bindLessons(){
   on('[data-lpfback]',b=>b.onclick=()=>{const f=p.files.find(x=>x.id===b.dataset.lpfback);const now=lpCur(p).find(x=>x.kind===f.kind&&(x.name.toLowerCase()===f.name.toLowerCase()||(f.kind==='plan'&&x.id===p.planFile)));if(now){now.old=true;now.replacedAt=Date.now();}f.old=false;if(f.kind==='plan')p.planFile=f.id;re();toast('Restored '+f.name+(f.kind==='plan'?' — click Re-read plan to check it':''));});
   on('[data-lplkdel]',b=>b.onclick=()=>{p.links=p.links.filter(l=>l.id!==b.dataset.lplkdel);re();});
 }
+/* ===================== Assessments (from your Google Sheet) ===================== */
+// One record per sheet tab (a class). Paste the tab (⌘A, ⌘C in Sheets) or upload it as CSV; pasting the same tab
+// again replaces it, so the sheet stays the master copy. Rows are matched to Students by ID, then by name.
+let asOpen=null,stuReportId=null;
+function asStore(){state.assess=state.assess||{};return state.assess;}
+const asNum=v=>{const s=String(v==null?'':v).trim().replace(/,/g,'.');return /^-?\d+(\.\d+)?$/.test(s)?+s:null;};
+function asDate(s){const m=String(s||'').match(/(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{2,4})/);if(!m)return '';const y=+m[3]<100?2000+ +m[3]:+m[3];return y+'-'+String(+m[2]).padStart(2,'0')+'-'+String(+m[1]).padStart(2,'0');}
+const asPct=(v,mx)=>v==null||!mx?null:v/mx*100;
+const asFmt=p=>p==null?'—':Math.round(p)+'%';
+// "Ahuja, Sammairra (INT10620 Sammairra)" → {name:"Sammairra Ahuja", sid:"INT10620"}
+function asName(raw){raw=String(raw||'').trim();let sid='';const m=raw.match(/\(([^)]*)\)/);if(m){const t=m[1].trim().split(/\s+/)[0];if(/\d/.test(t))sid=t;}
+  let n=raw.replace(/\([^)]*\)/g,'').trim();if(n.includes(',')){const [l,f]=n.split(',');n=(f||'').trim()+' '+(l||'').trim();}
+  n=n.replace(/\s+/g,' ').trim();n=n.split(' ').map(w=>w.length>2&&w===w.toUpperCase()?w[0]+w.slice(1).toLowerCase():w).join(' ');return {name:n,sid};}
+function asParseCSV(t){const rows=[];let row=[],cell='',q=false;for(let i=0;i<t.length;i++){const c=t[i];
+  if(q){if(c==='"'&&t[i+1]==='"'){cell+='"';i++;}else if(c==='"')q=false;else cell+=c;}
+  else if(c==='"')q=true;else if(c===','){row.push(cell);cell='';}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(cell);rows.push(row);row=[];cell='';}else cell+=c;}
+  if(cell||row.length){row.push(cell);rows.push(row);}return rows;}
+// Read a pasted / CSV tab into columns (assessments) and students.
+function asParse(text){
+  const raw=/\t/.test(text)?text.replace(/\r/g,'').split('\n').map(l=>l.split('\t')):asParseCSV(text);
+  const rows=raw.filter(r=>r.some(c=>String(c).trim()));if(!rows.length)return null;
+  const W=Math.max(...rows.map(r=>r.length));
+  const isStu=r=>{const nums=r.filter(c=>asNum(c)!=null).length;return nums>=1&&r.some(c=>/[A-Za-z]{2,}.*[A-Za-z]{2,}/.test(c)&&asNum(c)==null&&!/^(fa|sa|test|quiz|average|mean|total|max)/i.test(String(c).trim()));};
+  let first=rows.findIndex(isStu);if(first<0)return null;
+  // name column: most text cells among student-like rows
+  const sr=rows.slice(first).filter(isStu);const score=Array.from({length:W},(_,c)=>sr.filter(r=>/[A-Za-z]{2,}/.test(r[c]||'')&&asNum(r[c])==null).length);
+  const nc=score.indexOf(Math.max(...score));const head=rows.slice(0,first);
+  const cols=[];for(let c=0;c<W;c++){if(c===nc)continue;const hs=head.map(r=>String(r[c]||'').trim()).filter(Boolean);
+    const vals=sr.map(r=>r[c]).filter(v=>String(v||'').trim());if(!hs.length&&!vals.length)continue;
+    const name=hs.find(h=>asNum(h)==null&&!asDate(h))||('Column '+(c+1));const date=asDate(hs.find(h=>asDate(h))||'');const mx=asNum(hs.find(h=>asNum(h)!=null&&!asDate(h)));
+    if(!vals.length&&!mx)continue;cols.push({c,name,date,max:mx||Math.max(...vals.map(asNum).filter(v=>v!=null),0)||null});}
+  const studs=[];rows.slice(first).forEach(r=>{const nm=String(r[nc]||'').trim();if(!nm||/^(class )?(average|mean|total|max|min|median|highest|lowest)\b/i.test(nm))return;
+    const p=asName(nm);studs.push({raw:nm,name:p.name,sid:p.sid,v:cols.map(k=>{const s=String(r[k.c]||'').trim();return asNum(s)!=null?asNum(s):(s||null);})});});
+  // "Best of two" replaces the two before it in the overall average.
+  cols.forEach((k,j)=>{k.count=true;const m=k.name.match(/best of (two|2|three|3)/i);if(m){const n=/three|3/.test(m[1])?3:2;for(let x=1;x<=n&&j-x>=0;x++){cols[j-x].count=false;if(!k.date&&cols[j-x].date>k.date)k.date=cols[j-x].date;}}});
+  return {cols:cols.map(({c,...k})=>Object.assign({id:uid()},k)),studs};
+}
+function asMatch(s){const L=state.ias;if(s.sid){const x=L.find(i=>(i.sid||'').toLowerCase()===s.sid.toLowerCase());if(x)return x;}
+  const key=n=>n.toLowerCase().replace(/[^a-z ]/g,'').split(' ').filter(Boolean).sort().join(' ');const k=key(s.name);
+  return L.find(i=>key(i.student||'')===k)||L.find(i=>{const a=key(i.student||'').split(' '),b=k.split(' ');return a.length>1&&a.every(w=>b.includes(w));})||null;}
+function asTabGuess(t){const g=lpGradeGuess(t)||(/^\s*(9|10|11|12)\b/.exec(t)?'Grade '+/^\s*(9|10|11|12)\b/.exec(t)[1]:'');const b=(t.match(/\b([A-Z]\d{1,2})\b/)||[])[1]||'';return {grade:g,block:b};}
+function asImportModal(pre){
+  const tabs=Object.keys(asStore());
+  modal(`<div class="modal-head"><h3>Import from your Google Sheet</h3><button class="x" data-close>×</button></div>
+  <div class="modal-body">
+    <ol class="mini" style="margin:0;padding-left:18px;line-height:1.6"><li>In Google Sheets, open one class tab (e.g. <b>9 - B4</b>).</li><li>Click any cell, press <b>⌘A</b> then <b>⌘C</b>.</li><li>Paste below with <b>⌘V</b>. Do the same for each tab. Pasting a tab again updates it.</li></ol>
+    <div class="fld"><label>Class / tab name</label><input id="as_tab" list="as_tabs" value="${esc(pre||'')}" placeholder="e.g. 9 - B4  (same name as the sheet tab)"><datalist id="as_tabs">${tabs.map(t=>`<option value="${esc(t)}">`).join('')}</datalist></div>
+    <div class="fld-row"><div class="fld"><label>Grade</label><select id="as_grade"><option value="">—</option>${GRADES.map(g=>`<option>${g}</option>`).join('')}</select></div><div class="fld"><label>Block / section</label><input id="as_block" placeholder="e.g. B4"></div></div>
+    <textarea id="as_paste" rows="6" placeholder="Paste the tab here…" style="width:100%;font:inherit;font-size:12.5px;border:1px solid var(--line-strong);border-radius:8px;padding:8px"></textarea>
+    <div class="mini">Or upload the tab as CSV (Sheets: File → Download → CSV): <input type="file" id="as_csv" accept=".csv,.tsv,.txt"></div>
+    <div id="as_prev"></div></div>
+  <div class="modal-foot"><button class="btn" data-close>Cancel</button><button class="btn primary" id="as_go" disabled>Import</button></div>`);
+  const tab=$('#as_tab'),gr=$('#as_grade'),bl=$('#as_block'),ta=$('#as_paste');let P=null;
+  const fill=()=>{const g=asTabGuess(tab.value);const ex=asStore()[tab.value.trim()];gr.value=ex?ex.grade:g.grade;bl.value=ex?ex.block:g.block;};
+  tab.oninput=fill;if(pre)fill();
+  const prev=()=>{P=asParse(ta.value);const box=$('#as_prev');if(!P){box.innerHTML=ta.value.trim()?'<div class="hintx">⚠ Couldn’t find student rows. Copy the whole tab, including the names and marks.</div>':'';$('#as_go').disabled=true;return;}
+    const m=P.studs.map(asMatch);const un=P.studs.filter((s,j)=>!m[j]);
+    box.innerHTML=`<div class="card" style="padding:10px 12px;margin-top:8px;font-size:13px"><b>${P.studs.length} students · ${P.cols.length} assessments</b>
+      <div class="mini" style="margin:4px 0">${P.cols.map(k=>`<span class="tag ${k.count?'grade':'subj'}" title="${k.count?'Counts in the average':'Not counted (replaced by a Best-of column)'}">${esc(k.name)}${k.date?' · '+fmtDate(k.date):''} /${k.max||'?'}</span>`).join(' ')}</div>
+      <div class="mini">${P.studs.length-un.length} matched to your Students list${un.length?` · <b style="color:var(--warn)">${un.length} not found</b>: ${un.slice(0,8).map(s=>esc(s.name)).join(', ')}${un.length>8?'…':''}`:''}</div>
+      ${un.length?`<label class="mini" style="display:flex;gap:6px;align-items:center;margin-top:5px"><input type="checkbox" id="as_add" checked> Add the ${un.length} missing student${un.length>1?'s':''} to Students (with the grade and block above)</label>`:''}</div>`;
+    $('#as_go').disabled=!tab.value.trim();};
+  ta.oninput=prev;tab.addEventListener('input',()=>{$('#as_go').disabled=!P||!tab.value.trim();});
+  $('#as_csv').onchange=async e=>{const f=e.target.files[0];if(!f)return;ta.value=await f.text();if(!tab.value.trim()){tab.value=f.name.replace(/\.(csv|tsv|txt)$/i,'').replace(/^.* - (?=[^-]+$)/,'');fill();}prev();};
+  $('#as_go').onclick=()=>{if(!P)return;const name=tab.value.trim();const old=asStore()[name];const add=$('#as_add')&&$('#as_add').checked;let added=0;
+    const cnt={};if(old)old.cols.forEach(k=>cnt[k.name+'|'+k.date]=k.count);P.cols.forEach(k=>{if(cnt[k.name+'|'+k.date]!=null)k.count=cnt[k.name+'|'+k.date];});
+    const rows=P.studs.map(s=>{let i=asMatch(s);if(!i&&add){i={id:uid(),student:s.name,sid:s.sid,grade:gr.value,block:bl.value,hl:'',supervisor:'',files:[],review:{},createdAt:Date.now()};state.ias.push(i);added++;}
+      return {studentId:i?i.id:null,name:s.name,sid:s.sid,v:s.v};});
+    // Assessments added in the console (not in the sheet) are kept, with their marks, unless the sheet now has one with the same name.
+    let kept=0;if(old){old.cols.forEach((k,j)=>{if(!k.local||P.cols.some(c=>c.name.toLowerCase()===k.name.toLowerCase()))return;kept++;P.cols.push(k);
+      rows.forEach(r=>{const o=old.rows.find(x=>(x.studentId&&x.studentId===r.studentId)||(x.sid&&x.sid===r.sid)||x.name===r.name);r.v.push(o?o.v[j]:null);});});}
+    asStore()[name]={name,grade:gr.value,block:bl.value,cols:P.cols,rows,at:Date.now()};save();closeModal();asOpen=name;if(view!=='assess')go('assess');else render();
+    toast((old?'Updated ':'Imported ')+name+' · '+rows.length+' students'+(added?' · '+added+' added to Students':'')+(kept?' · '+kept+' console-only assessment'+(kept>1?'s':'')+' kept':''));};
+}
+// Class statistics for one column.
+function asColStats(cl,j){const v=cl.rows.map(r=>r.v[j]).filter(x=>typeof x==='number');const mx=cl.cols[j].max;if(!v.length)return {n:0};
+  const avg=v.reduce((a,b)=>a+b,0)/v.length;return {n:v.length,avg,pct:asPct(avg,mx),hi:Math.max(...v),lo:Math.min(...v)};}
+// Every mark this student has, across all class tabs.
+function asOf(i){const out=[];Object.values(asStore()).forEach(cl=>{const r=cl.rows.find(r=>r.studentId===i.id||(i.sid&&r.sid&&r.sid.toLowerCase()===i.sid.toLowerCase()));if(!r)return;
+  cl.cols.forEach((k,j)=>{const st=asColStats(cl,j);const v=r.v[j];const rank=typeof v==='number'?cl.rows.filter(x=>typeof x.v[j]==='number'&&x.v[j]>v).length+1:null;
+    out.push({cls:cl.name,col:k,v,pct:typeof v==='number'?asPct(v,k.max):null,cAvg:st.pct,rank,of:st.n});});});
+  return out.sort((a,b)=>(a.col.date||'9').localeCompare(b.col.date||'9'));}
+function asSummary(i){const L=asOf(i).filter(x=>x.col.count&&x.pct!=null);if(!L.length)return null;const avg=L.reduce((a,x)=>a+x.pct,0)/L.length;
+  const cav=L.filter(x=>x.cAvg!=null);const cAvg=cav.length?cav.reduce((a,x)=>a+x.cAvg,0)/cav.length:null;
+  const h=Math.ceil(L.length/2);const tr=L.length>=3?(L.slice(-h).reduce((a,x)=>a+x.pct,0)/h)-(L.slice(0,h).reduce((a,x)=>a+x.pct,0)/h):null;
+  return {avg,cAvg,n:L.length,trend:tr,last:L[L.length-1]};}
+const asTag=i=>{const s=asSummary(i);if(!s)return '';const c=s.avg>=70?'var(--good)':s.avg>=50?'var(--warn)':'var(--crit)';return ` <span class="mini" style="font-weight:700;color:${c}" title="Average across ${s.n} assessments">${Math.round(s.avg)}%</span>`;};
+// Small line chart: the student's % over time against the class average.
+function asChart(L){L=L.filter(x=>x.pct!=null);if(L.length<2)return '';const W=640,H=170,P=28,n=L.length;
+  const X=j=>P+(W-2*P)*(n===1?0.5:j/(n-1)),Y=p=>H-P-(H-2*P)*Math.max(0,Math.min(100,p))/100;
+  const line=(k,col,dash)=>{const pts=L.map((x,j)=>x[k]==null?null:X(j).toFixed(1)+','+Y(x[k]).toFixed(1)).filter(Boolean).join(' ');return pts?`<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2.2" ${dash?'stroke-dasharray="5 4"':''}/>`:'';};
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">${[0,50,100].map(p=>`<line x1="${P}" x2="${W-P}" y1="${Y(p)}" y2="${Y(p)}" stroke="#e3e7ef"/><text x="4" y="${Y(p)+4}" font-size="10" fill="#8a93a6">${p}%</text>`).join('')}
+    ${line('cAvg','#9aa3b8',true)}${line('pct','#0f8f7a')}${L.map((x,j)=>`<circle cx="${X(j)}" cy="${Y(x.pct)}" r="3.5" fill="#0f8f7a"><title>${esc(x.col.name)}: ${Math.round(x.pct)}%</title></circle><text x="${X(j)}" y="${H-8}" font-size="9.5" fill="#8a93a6" text-anchor="middle">${esc(x.col.name.slice(0,12))}</text>`).join('')}</svg>
+    <div style="font-size:11.5px;color:#6b7488;margin-top:2px"><span style="color:#0f8f7a;font-weight:700">━ Student</span> &nbsp; <span style="color:#9aa3b8;font-weight:700">╌ Class average</span></div>`;}
+// The whole report for one student, with inline styles so the same HTML also works as a downloaded page.
+function asReportBody(i){
+  const L=asOf(i),S=asSummary(i);const td='padding:6px 8px;border-bottom:1px solid #e6e9f0;font-size:13px';const th=td+';font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#7a8396;text-align:left';
+  const col=p=>p==null?'#8a93a6':p>=70?'#1f8a55':p>=50?'#b7791f':'#c53b4a';
+  const tile=(v,l,c)=>`<div style="flex:1;min-width:110px;border:1px solid #e3e7ef;border-radius:10px;padding:10px 12px"><div style="font-size:22px;font-weight:800;color:${c||'#2b3444'}">${v}</div><div style="font-size:11.5px;color:#7a8396">${l}</div></div>`;
+  const byCls={};L.forEach(x=>(byCls[x.cls]=byCls[x.cls]||[]).push(x));
+  const tbl=Object.entries(byCls).map(([c,xs])=>`<div style="font-weight:700;margin:14px 0 4px">${esc(c)}</div><table style="width:100%;border-collapse:collapse"><tr><th style="${th}">Assessment</th><th style="${th}">Date</th><th style="${th}">Mark</th><th style="${th}">%</th><th style="${th}">Class avg</th><th style="${th}">vs class</th><th style="${th}">Rank</th></tr>
+    ${xs.map(x=>{const d=x.pct!=null&&x.cAvg!=null?x.pct-x.cAvg:null;return `<tr style="${x.col.count?'':'color:#9aa3b8'}"><td style="${td};font-weight:600">${esc(x.col.name)}${x.col.count?'':' <span style="font-size:10.5px">(not graded)</span>'}</td><td style="${td}">${x.col.date?esc(fmtDate(x.col.date)):'—'}</td>
+      <td style="${td}">${x.v==null?'<span style="color:#c53b4a">missing</span>':esc(String(x.v))}${x.col.max&&typeof x.v==='number'?' / '+x.col.max:''}</td><td style="${td};font-weight:700;color:${col(x.pct)}">${asFmt(x.pct)}</td><td style="${td}">${asFmt(x.cAvg)}</td>
+      <td style="${td};color:${d==null?'#8a93a6':d>=0?'#1f8a55':'#c53b4a'}">${d==null?'—':(d>=0?'+':'')+Math.round(d)}</td><td style="${td}">${x.rank?x.rank+' / '+x.of:'—'}</td></tr>`;}).join('')}</table>`).join('');
+  const ia=eesOf(i,AK.ia),ee=eesOf(i,AK.ee);const prevK=K;
+  const work=(k,list)=>list.map(e=>{akUse(k);const st=eeStatus(e),tt=eeTotal(e);const n=(e.anns||[]).filter(a=>a.kind==='student').length;
+    return `<div style="border:1px solid #e3e7ef;border-radius:10px;padding:10px 12px;margin:6px 0"><b>${AK[k].short}</b> · ${esc(e.title||e.rq||'(no title yet)')}<div style="font-size:12.5px;color:#6b7488;margin-top:3px">${esc(st.label)}${tt.any?' · '+tt.t+(tt.done?'':'+')+' / '+AK[k].total:''}${e.stage?' · '+(e.stage==='final'?'Final':'Draft'):''}${n?' · '+n+' comment'+(n>1?'s':''):''}${e.supervisor?' · '+esc(e.supervisor):''}</div></div>`;}).join('');
+  const wk=work('ia',ia)+work('ee',ee);if(prevK)akUse(prevK.key);
+  const tasks=(state.tasks||[]).filter(t=>t.status!=='done'&&t.student===i.student);
+  return `<div style="display:flex;gap:9px;flex-wrap:wrap;margin:10px 0">${S?tile(Math.round(S.avg)+'%','overall average · '+S.n+' assessments',col(S.avg))+tile(S.cAvg!=null?Math.round(S.cAvg)+'%':'—','class average')+tile(S.cAvg!=null?((S.avg-S.cAvg>=0?'+':'')+Math.round(S.avg-S.cAvg)):'—','vs class',S.cAvg==null?'':S.avg>=S.cAvg?'#1f8a55':'#c53b4a')+tile(S.trend==null?'—':(S.trend>=0?'▲ ':'▼ ')+Math.abs(Math.round(S.trend)),'trend (recent vs earlier)',S.trend==null?'':S.trend>=0?'#1f8a55':'#c53b4a'):tile('—','no marks imported yet')}
+      ${tile(L.filter(x=>x.v==null).length,'missing marks',L.some(x=>x.v==null)?'#c53b4a':'')}</div>
+    ${asChart(L.filter(x=>x.col.count))}
+    ${tbl||'<p style="color:#7a8396;font-size:13px">No marks for this student yet. Import the class tab under Assessments.</p>'}
+    ${wk?`<div style="font-weight:700;margin:16px 0 4px">IA &amp; EE</div>${wk}`:''}
+    ${tasks.length?`<div style="font-weight:700;margin:16px 0 4px">Open tasks</div><ul style="margin:0;padding-left:18px;font-size:13px">${tasks.map(t=>`<li>${esc(t.title)}${t.due?' · due '+esc(fmtDate(t.due)):''}</li>`).join('')}</ul>`:''}
+    ${i.notes?`<div style="font-weight:700;margin:16px 0 4px">Notes</div><div style="font-size:13px;white-space:pre-wrap">${esc(i.notes)}</div>`:''}`;}
+function renderStuReport(i){
+  const all=state.ias.slice().sort((a,b)=>(a.grade||'').localeCompare(b.grade||'')||(a.student||'').localeCompare(b.student||''));const k=all.indexOf(i),pv=all[k-1],nx=all[k+1];
+  return `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px"><button class="btn sm" data-srback>← Students</button><div style="flex:1"></div>
+    ${pv?`<button class="btn sm" data-srgo="${pv.id}" title="${esc(pv.student)}">‹ Previous</button>`:''}${nx?`<button class="btn sm" data-srgo="${nx.id}" title="${esc(nx.student)}">Next ›</button>`:''}
+    <button class="btn sm" data-srdl>⬇ Download report</button><button class="btn sm primary" data-sredit>✎ Edit details</button></div>
+  <h1 class="page-title" style="margin:4px 0 4px">${esc(i.student||'Student')}</h1>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${i.grade?lpGradeTag(i):''}${i.block?`<span class="tag subj">${esc(i.block)}</span>`:''}${i.sid?`<span class="mini">${esc(i.sid)}</span>`:''}${isDP(i.grade)&&i.hl?`<span class="tag cat">${esc(i.hl)}</span>`:''}${i.supervisor?`<span class="tag teach">${esc(i.supervisor)}</span>`:''}</div>
+  <div class="card" style="padding:14px 18px;margin-top:12px">${asReportBody(i)}</div>`;}
+function asReportDownload(i){const html=`<!doctype html><html><head><meta charset="utf-8"><title>${esc(i.student)} — report</title><style>body{font-family:'Avenir Next','Segoe UI',system-ui,sans-serif;color:#2b3444;max-width:860px;margin:28px auto;padding:0 20px}@media print{body{margin:0}}</style></head><body>
+  <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#0f8f7a">Student report · ${new Date().toLocaleDateString()}</div><h1 style="font-family:Georgia,serif;font-weight:600;margin:2px 0">${esc(i.student)}</h1>
+  <div style="color:#6b7488;font-size:13px">${[i.grade,i.block,i.sid,isDP(i.grade)?i.hl:'',i.supervisor].filter(Boolean).map(esc).join(' · ')}</div>${asReportBody(i)}</body></html>`;
+  const b=new Blob([html],{type:'text/html'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='Report - '+(i.student||'student')+'.html';document.body.appendChild(a);a.click();a.remove();toast('Report downloaded — open it and use Print → Save as PDF');}
+// Assessments page: every class tab, like the sheet, with class averages.
+// Assessments page: every class tab, like the sheet, with class averages. Columns can be added here too,
+// and each one is Graded (counts in averages, charts and reports) or Not graded (recorded only).
+const asCurName=()=>{const A=asStore(),n=Object.keys(A).sort((a,b)=>(A[a].grade||'').localeCompare(A[b].grade||'')||a.localeCompare(b));return asOpen&&A[asOpen]?asOpen:n[0];};
+let asShowUngraded=true;
+function renderAssess(){
+  const A=asStore(),names=Object.keys(A).sort((a,b)=>(A[a].grade||'').localeCompare(A[b].grade||'')||a.localeCompare(b));const cur=A[asCurName()];
+  const tabs=names.map(n=>`<button class="filt ${cur&&cur.name===n?'active':''}" data-asopen="${esc(n)}" style="${A[n].grade?'border-color:'+LP_GCOL[A[n].grade]:''}">${esc(n)} <span class="mini">${A[n].rows.length}</span></button>`).join('');
+  let body='';if(cur){const st=cur.cols.map((_,j)=>asColStats(cur,j));const TD='padding:5px 7px;border-bottom:1px solid var(--line);font-size:13px;white-space:nowrap',TH=TD+';font-size:11px;color:var(--ink-mute);text-align:left;vertical-align:bottom';
+    const vis=cur.cols.map((k,j)=>j).filter(j=>asShowUngraded||cur.cols[j].count);const ng=cur.cols.filter(k=>!k.count).length;
+    const cell=(v,k)=>{if(v==null||v==='')return `<span style="color:${k.count?'var(--crit)':'var(--ink-mute)'}">—</span>`;if(typeof v!=='number')return esc(String(v));if(!k.count)return `<span style="color:var(--ink-soft)">${v}</span>`;const p=asPct(v,k.max);return `<span style="color:${p==null?'inherit':p>=70?'var(--good)':p>=50?'var(--warn)':'var(--crit)'};font-weight:600">${v}</span>`;};
+    const rows=cur.rows.map((r,ri)=>[r,ri]).sort((a,b)=>a[0].name.localeCompare(b[0].name)).map(([r,ri])=>{const i=r.studentId&&state.ias.find(x=>x.id===r.studentId);const s=i?asSummary(i):null;
+      return `<tr><td style="${TD}">${i?`<a href="#" data-srgo="${i.id}" style="font-weight:600;color:var(--ink)">${esc(r.name)}</a>`:`${esc(r.name)} <span class="tag rem" title="Not in Students">not linked</span>`}</td><td style="${TD};color:var(--ink-mute)">${esc(r.sid||'')}</td>
+        ${vis.map(j=>{const k=cur.cols[j];return `<td style="${TD};text-align:center;cursor:text;${k.count?'':'background:var(--surface-2)'}" data-ascell="${ri}|${j}" title="Click to edit">${cell(r.v[j],k)}</td>`;}).join('')}<td style="${TD};font-weight:700">${s?Math.round(s.avg)+'%':'—'}</td></tr>`;}).join('');
+    const head=j=>{const k=cur.cols[j];return `<th style="${TH};text-align:center;min-width:86px;${k.count?'':'background:var(--surface-2)'}"><div style="color:${k.count?'var(--ink)':'var(--ink-mute)'};font-weight:700">${esc(k.name)}${k.local?' <span title="Added in the console, not in the sheet">✎</span>':''}</div>
+      <div>${k.date?fmtDate(k.date):'no date'} · /${k.max||'?'}</div>
+      <button type="button" data-asgrade="${j}" title="Graded = counts in averages, the chart and reports" style="margin-top:3px;border:1px solid ${k.count?'var(--good)':'var(--line-strong)'};background:${k.count?'var(--good-soft)':'var(--surface)'};color:${k.count?'var(--good)':'var(--ink-mute)'};border-radius:20px;font-size:10.5px;font-weight:700;padding:1px 7px;cursor:pointer">${k.count?'✓ Graded':'Not graded'}</button>
+      <div style="margin-top:2px"><button type="button" class="btn sm ghost" data-ascol="${j}" title="Edit name, date, max mark" style="padding:0 5px;font-size:11px">✎</button><button type="button" class="btn sm ghost" data-ascoldel="${j}" title="Delete this column" style="padding:0 5px;font-size:11px;color:var(--crit)">🗑</button></div></th>`;};
+    body=`<div style="display:flex;gap:8px;align-items:center;margin:10px 0;flex-wrap:wrap"><b style="font-size:15px">${esc(cur.name)}</b>${cur.grade?lpGradeTag(cur):''}${cur.block?`<span class="tag subj">${esc(cur.block)}</span>`:''}<span class="mini">${cur.cols.length} assessments · ${cur.cols.length-ng} graded · updated ${fmtDate(new Date(cur.at).toISOString().slice(0,10))}</span><div style="flex:1"></div>
+      ${ng?`<label class="mini" style="display:flex;gap:5px;align-items:center"><input type="checkbox" id="as_showng" ${asShowUngraded?'checked':''}> Show not-graded (${ng})</label>`:''}
+      <button class="btn sm primary" data-ascoladd>＋ Add assessment</button><button class="btn sm" data-asupd="${esc(cur.name)}">↻ Update from sheet</button><button class="btn sm ghost" data-asdel="${esc(cur.name)}" style="color:var(--crit)">🗑 Remove class</button></div>
+      <div class="card" style="padding:6px 8px"><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse">
+      <tr><th style="${TH}">Student</th><th style="${TH}">ID</th>${vis.map(head).join('')}<th style="${TH}">Overall<div style="font-weight:500">graded only</div></th></tr>
+      ${rows}<tr style="background:var(--surface-2)"><td style="${TD};font-weight:800" colspan="2">Class average</td>${vis.map(j=>{const s=st[j];return `<td style="${TD};text-align:center;font-weight:700;${cur.cols[j].count?'':'color:var(--ink-mute)'}">${s.n?(Math.round(s.avg*10)/10)+'<div class="mini">'+asFmt(s.pct)+'</div>':'—'}</td>`;}).join('')}<td style="${TD}"></td></tr></table></div></div>
+      <p class="mini">Click any mark to change it (type a number, or text such as “Absent”). <b>✓ Graded</b> assessments count in the overall %, the chart and the student report; <b>Not graded</b> ones are recorded and shown in the report, but not averaged. New columns added in your sheet appear when you click <b>↻ Update from sheet</b>; assessments you add here (✎) stay when you update.</p>`;}
+  return `${pageHead('Assessments','Your assessment record from Google Sheets, one tab per class. Each mark also appears in the student’s own report (click a name here or in Students).')}
+  <div style="display:flex;gap:9px;margin-bottom:12px;flex-wrap:wrap"><button class="btn primary" data-asimp>＋ Import a class tab</button></div>
+  ${names.length?`<div class="filters" style="margin-bottom:6px">${tabs}</div>${body}`:`<div class="card rows">${emptyMini('No assessment records yet. Click “＋ Import a class tab”, then copy one tab of your sheet (⌘A, ⌘C) and paste it in.')}</div>`}`;}
+function asColModal(cl,j){const k=j==null?{name:'',date:todayISO(),max:20,count:true}:cl.cols[j];
+  modal(`<div class="modal-head"><h3>${j==null?'Add an assessment':'Edit assessment'} · ${esc(cl.name)}</h3><button class="x" data-close>×</button></div>
+  <div class="modal-body"><div class="fld"><label>Name</label><input id="asc_n" value="${esc(k.name)}" placeholder="e.g. FA 3 – Waves, Lab practical, Homework 4"></div>
+    <div class="fld-row"><div class="fld"><label>Date</label><input type="date" id="asc_d" value="${esc(k.date||'')}"></div><div class="fld"><label>Out of (max mark)</label><input type="number" id="asc_m" min="0" step="any" value="${k.max==null?'':k.max}"></div></div>
+    <label style="display:flex;gap:8px;align-items:flex-start;font-size:13.5px;margin-top:4px"><input type="checkbox" id="asc_g" ${k.count?'checked':''} style="margin-top:3px"><span><b>Graded</b><br><span class="mini">Counts in the overall %, the chart and the student report. Untick for practice, homework or completion checks.</span></span></label>
+    ${j!=null&&!k.local?'<p class="mini" style="color:var(--warn)">This column comes from your sheet. A new name or date here is replaced the next time you update from the sheet — change it in the sheet too.</p>':''}</div>
+  <div class="modal-foot"><button class="btn" data-close>Cancel</button><button class="btn primary" id="asc_go">${j==null?'Add column':'Save'}</button></div>`);
+  $('#asc_n').focus();
+  $('#asc_go').onclick=()=>{const n=$('#asc_n').value.trim();if(!n){toast('Give the assessment a name');return;}const v={name:n,date:$('#asc_d').value,max:asNum($('#asc_m').value),count:$('#asc_g').checked};
+    if(j==null){cl.cols.push(Object.assign({id:uid(),local:true},v));cl.rows.forEach(r=>r.v.push(null));}else Object.assign(cl.cols[j],v);
+    cl.at=cl.at||Date.now();save();closeModal();render();toast(j==null?'Added “'+n+'” — click a cell to enter marks':'Saved');};}
+function bindAssess(){const on=(s,f)=>document.querySelectorAll(s).forEach(f);const cl=asStore()[asCurName()];
+  on('[data-asimp]',b=>b.onclick=()=>asImportModal(''));on('[data-asupd]',b=>b.onclick=()=>asImportModal(b.dataset.asupd));
+  on('[data-asopen]',b=>b.onclick=()=>{asOpen=b.dataset.asopen;render();});
+  on('[data-asdel]',b=>b.onclick=()=>{if(!confirm('Remove the marks for '+b.dataset.asdel+' from the console? Your Google Sheet is not affected.'))return;delete asStore()[b.dataset.asdel];asOpen=null;save();render();});
+  on('[data-srgo]',a=>a.onclick=ev=>{ev.preventDefault();stuReportId=a.dataset.srgo;if(view!=='students')go('students');stuReportId=a.dataset.srgo;render();window.scrollTo(0,0);});
+  if(!cl)return;
+  const sg=$('#as_showng');if(sg)sg.onchange=()=>{asShowUngraded=sg.checked;render();};
+  on('[data-asgrade]',b=>b.onclick=()=>{const k=cl.cols[+b.dataset.asgrade];k.count=!k.count;save();render();toast(k.name+(k.count?' now counts in averages':' is now not graded'));});
+  on('[data-ascoladd]',b=>b.onclick=()=>asColModal(cl,null));on('[data-ascol]',b=>b.onclick=()=>asColModal(cl,+b.dataset.ascol));
+  on('[data-ascoldel]',b=>b.onclick=()=>{const j=+b.dataset.ascoldel,k=cl.cols[j];if(!confirm('Delete “'+k.name+'” and its marks from the console?'+(k.local?'':' It comes back if it is still in your sheet when you update.')))return;cl.cols.splice(j,1);cl.rows.forEach(r=>r.v.splice(j,1));save();render();});
+  on('[data-ascell]',td=>td.onclick=()=>{if(td.querySelector('input'))return;const [ri,j]=td.dataset.ascell.split('|').map(Number);const r=cl.rows[ri],old=r.v[j];
+    td.innerHTML=`<input value="${old==null?'':esc(String(old))}" style="width:58px;padding:3px 4px;border:1px solid var(--brand);border-radius:6px;font-size:13px;text-align:center">`;const inp=td.querySelector('input');inp.focus();inp.select();
+    let done=false;const fin=keep=>{if(done)return;done=true;if(keep){const s=inp.value.trim();const v=s===''?null:(asNum(s)!=null?asNum(s):s);
+        const mx=cl.cols[j].max;if(typeof v==='number'&&mx&&v>mx&&!confirm(v+' is more than the maximum ('+mx+'). Keep it?')){done=false;inp.focus();return;}r.v[j]=v;save();}render();};
+    inp.onkeydown=e=>{if(e.key==='Enter'||e.key==='Tab'){e.preventDefault();fin(true);if(e.key==='Tab'||e.key==='Enter'){const nx=document.querySelector(`[data-ascell="${(()=>{const order=[...document.querySelectorAll('[data-ascell]')].map(x=>x.dataset.ascell).filter(x=>x.endsWith('|'+j));const k=order.indexOf(ri+'|'+j);return order[k+1]||'';})()}"]`);if(nx)nx.click();}}if(e.key==='Escape'){done=true;render();}};
+    inp.onblur=()=>fin(true);});}
+function bindStuReport(){const i=state.ias.find(x=>x.id===stuReportId);const on=(s,f)=>document.querySelectorAll(s).forEach(f);
+  on('[data-srback]',b=>b.onclick=()=>{stuReportId=null;render();});on('[data-srgo]',b=>b.onclick=()=>{stuReportId=b.dataset.srgo;render();window.scrollTo(0,0);});
+  on('[data-sredit]',b=>b.onclick=()=>i&&iaModal(i));on('[data-srdl]',b=>b.onclick=()=>i&&asReportDownload(i));}
 /* ===================== Search ===================== */
 function renderSearch(){
   const q=searchQ.toLowerCase();
@@ -4399,7 +4589,7 @@ function bind(){
   document.querySelectorAll('[data-sortmark]').forEach(b=>b.onclick=()=>{iaSortMark=!iaSortMark;render();});
   document.querySelectorAll('[data-saddnew]').forEach(b=>b.onclick=()=>iaModal());
   document.querySelectorAll('[data-simport]').forEach(b=>b.onclick=()=>importStudentsModal());
-  document.querySelectorAll('[data-sopen]').forEach(r=>r.onclick=e=>{if(e.target.closest('[data-sdel2],[data-scheck]'))return;const i=state.ias.find(x=>x.id===r.dataset.sopen);if(i)iaModal(i);});
+  document.querySelectorAll('[data-sopen]').forEach(r=>r.onclick=e=>{if(e.target.closest('[data-sdel2],[data-scheck]'))return;const i=state.ias.find(x=>x.id===r.dataset.sopen);if(i){stuReportId=i.id;render();window.scrollTo(0,0);}});
   document.querySelectorAll('[data-scheck]').forEach(cb=>cb.onchange=e=>{e.stopPropagation();if(cb.checked)stuSel.add(cb.dataset.scheck);else stuSel.delete(cb.dataset.scheck);render();});
   {const sa=$('#scheckall');if(sa)sa.onchange=()=>{document.querySelectorAll('[data-scheck]').forEach(cb=>{if(sa.checked)stuSel.add(cb.dataset.scheck);else stuSel.delete(cb.dataset.scheck);});render();};}
   document.querySelectorAll('[data-bulk]').forEach(b=>b.onclick=()=>{const a=b.dataset.bulk;if(a==='delete')bulkStudentDelete();else if(a==='clear'){stuSel.clear();render();}else bulkFieldModal(a);});
