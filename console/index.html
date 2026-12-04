@@ -1616,18 +1616,21 @@ function iaMarkPill(i){const t=iaTotalOf(i);
   const comp=(i.assess&&i.assess.completeness!=null)?Math.round(i.assess.completeness)+'%':'';
   return `<span class="tag" style="background:${bg};color:${col};font-weight:700" title="AI estimate out of 24">${t}/24</span>${comp?` <span class="mini">${comp}</span>`:''}`;
 }
+const stuShowIA=()=>stuGrade==="all"||isDP(stuGrade);
+const asAvgOf=i=>{const s=asSummary(i);return s?s.avg:null;};
 function studentRow(i){
   const TD='padding:7px 9px;border-bottom:1px solid var(--line);font-size:13px;white-space:nowrap';
   return `<tr data-sopen="${i.id}" style="cursor:pointer${stuSel.has(i.id)?';background:var(--brand-soft,rgba(99,102,241,.08))':''}${iaUrgent(i)?';box-shadow:inset 3px 0 0 var(--crit)':''}">
     <td style="${TD};text-align:center"><input type="checkbox" data-scheck="${i.id}" ${stuSel.has(i.id)?'checked':''}></td>
     <td style="${TD}">${esc((i.grade||'').replace('Grade ','Gr '))}</td>
-    <td style="${TD};font-weight:600">${i.flagged?"🚩 ":""}${esc(i.student||"")}${asTag(i)}</td>
+    <td style="${TD};font-weight:600">${i.flagged?"🚩 ":""}${esc(i.student||"")}</td>
     <td style="${TD};color:var(--ink-mute)">${esc(i.sid||'')}</td>
     <td style="${TD}">${isDP(i.grade)?(i.hl?`<span class="tag ${i.hl==='HL'?'cat':'subj'}">${esc(i.hl)}</span>`:''):'<span class="mini">IGCSE</span>'}${i.ee?' <span class="tag" style="background:var(--brand-soft,rgba(99,102,241,.12));color:var(--brand)">EE</span>':''}</td>
     <td style="${TD}">${i.block?esc(i.block):''}</td>
     <td style="${TD}">${esc(i.supervisor||'')}</td>
-    <td style="${TD}"><span class="tag type">${esc(i.stage||'—')}</span></td>
-    <td style="${TD}">${iaMarkPill(i)}</td>
+    ${stuShowIA()?`<td style="${TD}">${isDP(i.grade)?`<span class="tag type">${esc(i.stage||"—")}</span>`:"<span class=\"mini\">—</span>"}</td>`:""}
+    ${stuShowIA()?`<td style="${TD}">${isDP(i.grade)?iaMarkPill(i):"<span class=\"mini\">—</span>"}</td>`:""}
+    <td style="${TD}">${(()=>{const a=asAvgOf(i);return a==null?"<span class=\"mini\">—</span>":`<b style="color:${a>=70?"var(--good)":a>=50?"var(--warn)":"var(--crit)"}">${Math.round(a)}%</b>`;})()}</td>
     <td style="${TD};text-align:right"><button class="row-del" data-sdel2="${i.id}" title="Delete student"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg></button></td>
   </tr>`;
 }
@@ -1648,8 +1651,9 @@ function renderStudents(){
   const q=(stuQ||'').toLowerCase().trim();
   if(q)list=list.filter(i=>stuHit(i,q));
   list.sort((a,b)=>(a.grade||'').localeCompare(b.grade||'')||(a.student||'').localeCompare(b.student||''));
-  if(iaSortMark)list.sort((a,b)=>((iaTotalOf(a)==null?999:iaTotalOf(a))-(iaTotalOf(b)==null?999:iaTotalOf(b)))||((b.flagged?1:0)-(a.flagged?1:0)));
-  const iaAssessed=list.filter(i=>iaTotalOf(i)!=null);
+  const sKey=i=>{if(isDP(stuGrade)){const t=iaTotalOf(i);return t==null?999:t/24*100;}const a=asAvgOf(i);if(a!=null)return a;const t=isDP(i.grade)?iaTotalOf(i):null;return t==null?999:t/24*100;};
+  if(iaSortMark)list.sort((a,b)=>(sKey(a)-sKey(b))||((b.flagged?1:0)-(a.flagged?1:0)));
+  const dpList=list.filter(i=>isDP(i.grade));const iaAssessed=dpList.filter(i=>iaTotalOf(i)!=null);
   const iaUrgentN=list.filter(iaUrgent).length;
   const iaAvg=iaAssessed.length?Math.round(iaAssessed.reduce((s,i)=>s+iaTotalOf(i),0)/iaAssessed.length):null;
   const chips=['all',...GRADES].map(g=>`<button class="filt ${stuGrade===g?'active':''}" data-sgr="${g}">${g==='all'?'All classes · '+state.ias.length:g.replace('Grade ','Gr ')+' · '+state.ias.filter(i=>i.grade===g).length}</button>`).join('');
@@ -1702,14 +1706,14 @@ function renderStudents(){
       : tile('today',byHL('HL'),'HL'+(stuGrade!=='all'?' · '+stuGrade.replace('Grade ','Gr '):''))+tile('over',byHL('SL'),'SL'+(stuGrade!=='all'?' · '+stuGrade.replace('Grade ','Gr '):''))}
   </div>
   <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-bottom:12px;padding:9px 13px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);font-size:13px">
-    <span><b>⚡ ${iaAssessed.length}</b> / ${list.length} assessed by AI</span>
+    ${stuShowIA()&&dpList.length?`<span><b>⚡ ${iaAssessed.length}</b> / ${dpList.length} DP students · IA assessed by AI</span>`:""}${(()=>{const v=list.map(asAvgOf).filter(x=>x!=null);return v.length?`<span>Assessments avg <b>${Math.round(v.reduce((a,b)=>a+b,0)/v.length)}%</b> · ${v.length} with marks</span>`:"";})()}
     <span style="color:${iaUrgentN?'var(--crit)':'var(--ink-mute)'}"><b>🚩 ${iaUrgentN}</b> need urgent help</span>
-    ${iaAvg!=null?`<span>Avg <b>${iaAvg}/24</b></span>`:''}
+    ${stuShowIA()&&iaAvg!=null?`<span>IA avg <b>${iaAvg}/24</b></span>`:""}
     <button class="btn sm ${iaSortMark?'primary':''}" data-sortmark style="margin-left:auto">${iaSortMark?'✓ Lowest marks first':'Sort: lowest marks first'}</button>
   </div>
   ${bulkBar}
   <div class="card" style="padding:6px 8px"><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse">
-    <tr><th style="${TH};text-align:center"><input type="checkbox" id="scheckall" ${allShown?'checked':''} title="Select all shown"></th><th style="${TH}">Class</th><th style="${TH}">Name</th><th style="${TH}">ID</th><th style="${TH}">HL/SL</th><th style="${TH}">Block</th><th style="${TH}">Teacher</th><th style="${TH}">Stage</th><th style="${TH}">AI /24</th><th style="${TH}"></th></tr>
+    <tr><th style="${TH};text-align:center"><input type="checkbox" id="scheckall" ${allShown?'checked':''} title="Select all shown"></th><th style="${TH}">Class</th><th style="${TH}">Name</th><th style="${TH}">ID</th><th style="${TH}">HL/SL</th><th style="${TH}">Block</th><th style="${TH}">Teacher</th>${stuShowIA()?`<th style="${TH}">IA stage</th><th style="${TH}">IA · AI /24</th>`:""}<th style="${TH}" title="Overall % of graded assessments">Assessments</th><th style="${TH}"></th></tr>
     ${rows}
   </table></div></div>`;
 }
