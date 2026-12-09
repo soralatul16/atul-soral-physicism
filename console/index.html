@@ -544,6 +544,13 @@
   .aip-w{border-left:3px solid var(--warn);padding:4px 8px;margin:5px 0;font-size:12.5px;background:var(--surface);border-radius:5px}.aip-w s{color:var(--crit)}
   .anitem-n{font-size:12px;color:var(--crit);margin-top:3px;padding:3px 7px;background:#fdf0f2;border-radius:6px}.anchip.on{background:var(--brand);color:#fff;border-color:var(--brand)}
   .aip-gc2{margin-top:5px;padding:5px 7px;border:1px dashed var(--line-strong);border-radius:7px;background:var(--surface);font-size:12.5px}
+  #lb_ov{position:fixed;inset:12px;z-index:900;background:var(--surface);border:1px solid var(--line-strong);border-radius:14px;box-shadow:0 20px 60px rgba(20,25,40,.28);display:flex;flex-direction:column;overflow:hidden}
+  .lbhead{padding:12px 16px;border-bottom:1px solid var(--line);background:var(--surface-2)}.lbbody{flex:1;overflow-y:auto;padding:4px 16px 30px}
+  .lbrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;padding:12px 0;border-bottom:1px solid var(--line)}@media(max-width:900px){.lbrow{grid-template-columns:1fr}}
+  .lbid{font-size:11px;font-weight:800;color:var(--brand);letter-spacing:.03em;margin-bottom:3px}.lbt{font-family:Georgia,"Times New Roman",serif;font-size:14px;line-height:1.65;color:var(--ink)}
+  mark.lbm{background:#fff1b8;border-bottom:2px solid var(--warn);padding:0 1px}mark.lbm.sev-high{background:#ffd9df;border-bottom-color:var(--crit)}mark.lbm.sev-low{background:#eef2f8;border-bottom-color:var(--line-strong)}
+  .lbr{font-size:13px;line-height:1.5}.lbpt{border-left:3px solid var(--warn);background:var(--surface-2);border-radius:7px;padding:6px 9px;margin:6px 0;display:grid;gap:3px}.lbpt.sev-high{border-left-color:var(--crit)}.lbpt.sev-low{border-left-color:var(--line-strong)}
+  .lbq{font-style:italic;color:var(--ink-soft);font-size:12.5px}.lbgen{margin-top:3px;padding:5px 7px;border:1px dashed var(--line-strong);border-radius:7px;background:var(--surface)}
   .aip-gen{margin-top:7px;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--surface);display:grid;gap:3px;justify-items:start}
   .aip ul{margin:4px 0;padding-left:18px}.aip-foot{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
   .aip-dia{margin-top:10px;background:var(--surface-2);border-radius:8px;padding:6px 9px!important}.aip-dia summary{font-weight:700;color:var(--brand);font-size:12.5px}
@@ -5102,6 +5109,7 @@ function renderEEWork(e){
         <button class="btn sm ${anAreaMode?'primary':''}" data-anarea title="Drag a box over a graph, table or image to comment on it" ${eeView.reader===false?'disabled':''}>▭ Box</button>
         <button class="btn sm ${eeView.bank?'primary':''}" data-anbankpop title="Open the comment bank beside the essay">📚 Bank</button>
         <button class="btn sm ${eeView.ai?'primary':''}" data-aipop title="AI check: suggested marks, mistakes and next steps (opens on the right)">🤖 AI check</button>
+        <button class="btn sm" data-lbpop title="Every paragraph beside its own detailed feedback — no jumping around the pages" ${eeView.reader===false?"disabled":""}>📑 Line by line</button>
         <button class="btn sm wcchip ${wcOn?'primary':''}" id="wc_chip" data-wc title="Show which parts were counted" ${eeView.reader===false?'disabled':''}>📝 Word count</button>
         <span style="margin-left:auto;display:flex;gap:5px;align-items:center">
         <label class="btn sm" for="ee_upcur" style="cursor:pointer" title="Upload ${eeDoc==='rpf'?K.second[1]:K.work} (any format)">⬆</label><input type="file" id="ee_upcur" style="position:absolute;width:1px;height:1px;opacity:0">
@@ -6265,6 +6273,105 @@ async function aiAddIssues(list){if(!anActive()){toast('Open the file in the Ann
     if(an.rs)a.rs=an.rs;if(an.off)a.off=an.off;if(an.box)a.box=an.box;a.quote=(x.quote||'').slice(0,500);anAnns(e).push(a);n++;}
   eeTouch(e);anAfterChange(e);aiPanel();
   toast((n?n+' comment'+(n>1?'s':'')+' added to the file':'Nothing new to add')+(miss?' · '+miss+(anCur.kind==='pdf'?' placed in the page margin (exact text not found)':' not found in the file — select the text and add it yourself'):''));}
+/* ===================== Line-by-line review ===================== */
+// The essay split into its paragraphs, each shown beside its own feedback, so nothing jumps around the pages.
+// The AI reads the essay in parts and returns, for every paragraph: what it does, what works, and each problem with the
+// student's exact words, what is wrong, what it should say (for you) and an open-ended comment for the student.
+let lbOpen=false,lbFilt='all',lbCrit='all',lbBusy=null,lbParasCache={};
+const LB_SKIP=/header|footer|contents|title page|front matter|references|bibliograph|figure|caption/i;
+async function lbParas(){const {f,kind}=anCur;if(lbParasCache[f.id])return lbParasCache[f.id];const out=[];let head='';
+  const push=(text,page,sec)=>{text=text.replace(/\s+/g,' ').trim();if(text.split(' ').length<4&&!/[.?!]$/.test(text)){head=text;return;}out.push({id:'P'+(out.length+1),text,page,sec:sec||''});};
+  if(kind==='pdf'){if(!wcRes())await wcStart();const r=wcCache[f.id];const B=((r&&r.blocks)||[]).filter(b=>!LB_SKIP.test(b.why||''));
+    const gaps=[],lens=B.map(b=>b.text.length).sort((a,b)=>a-b);for(let i=1;i<B.length;i++)if(B[i].page===B[i-1].page){const g=B[i].ry-B[i-1].ry;if(g>0)gaps.push(g);}
+    gaps.sort((a,b)=>a-b);const mg=gaps[Math.floor(gaps.length/2)]||0.02,ml=lens[Math.floor(lens.length*0.7)]||80;
+    let cur=null;const flush=()=>{if(cur){push(cur.t,cur.p,cur.s);cur=null;}};
+    B.forEach((b,i)=>{const pv=B[i-1];const isHead=/heading/i.test(b.why||'');
+      if(isHead){flush();head=b.text;return;}
+      const brk=!cur||!pv||(b.ry-pv.ry>mg*1.6)||(/[.?!:]["”)]?$/.test(pv.text)&&pv.text.length<ml*0.8)||cur.t.split(' ').length>170;
+      if(cur&&b.page!==cur.p&&!brk){cur.t+=' '+b.text;return;}
+      if(brk){flush();cur={t:b.text,p:b.page,s:head};}else cur.t+=' '+b.text;});flush();}
+  else if(anCur.root){anCur.root.querySelectorAll('p,li,h1,h2,h3,h4,h5').forEach(el=>{if(el.closest('li')&&el.tagName!=='LI')return;const t=el.textContent.trim();if(!t)return;
+    if(/^H\d$/.test(el.tagName)){head=t;return;}push(t,1,head);});
+    if(!out.length)anCur.root.innerText.split(/\n\s*\n|\n(?=[A-Z0-9])/).map(s=>s.trim()).filter(Boolean).forEach(t=>push(t,1,head));}
+  // A heading that ended up alone becomes the section label of the next paragraph.
+  return lbParasCache[f.id]=out;}
+const lbData=()=>{const a=aiOf(anCur.e,anCur.f);return a&&a.lines?a.lines:null;};
+function lbStore(items){const {e,f}=anCur;e.ai=e.ai||{};const a=e.ai[f.id]=e.ai[f.id]||{};a.lines=a.lines||{at:Date.now(),items:{}};
+  (items||[]).forEach(x=>{if(x&&x.id)a.lines.items[String(x.id).toUpperCase().replace(/^(\d)/,'P$1')]=x;});a.lines.at=Date.now();eeTouch(anCur.e);}
+function lbPrompt(paras,ctx){const crit=EE_C.map(c=>c.id+' '+c.name+': '+c.strands.map(s=>s.name).join('; ')).join('\n');
+  return `You are an experienced IB ${K.key==='ee'?'Physics Extended Essay':'Physics Internal Assessment'} examiner helping a teacher mark. Go through the paragraphs below ONE BY ONE and give detailed line-by-line feedback on each.
+Criteria:\n${crit}
+For every paragraph check: physics accuracy, correct terms and units, calculations, whether claims are supported (data, evidence, citation), clarity of each sentence, vague or wrong wording, missing steps or explanation, link to the research question, and anything a moderator would mark down.
+Return JSON only: {"paras":[{"id":"P1","verdict":"good | ok | weak | problem | skip","criteria":["B"],"role":"what this paragraph does in the essay (few words)","good":"what works, specifically (or empty)","points":[{"quote":"the student's exact words, copied exactly (max 15 words)","problem":"exactly what is wrong in that line and why (for the teacher, direct and specific)","fix":"what it should say or include instead (for the teacher only)","severity":"high | medium | low","criterion":"criterion id","generic":"an open-ended comment or question for the student at this line that points to the problem without correcting it (IB rules)"}]}]}
+Give one entry for EVERY paragraph id, in order. Use "skip" only for headings, captions or lines with no content. List every real problem in a paragraph as its own point (several points are fine). Do not invent quotes.
+${ctx?'\nThe start of the essay (title / research question), for context:\n'+ctx+'\n':''}
+=== PARAGRAPHS ===\n${paras.map(p=>p.id+(p.page?' [p.'+p.page+']':'')+(p.sec?' {'+p.sec+'}':'')+': '+p.text).join('\n\n')}`;}
+function lbBatches(P){const out=[];let cur=[],w=0;P.forEach(p=>{const n=p.text.split(' ').length;if(cur.length&&w+n>1100){out.push(cur);cur=[];w=0;}cur.push(p);w+=n;});if(cur.length)out.push(cur);return out;}
+async function lbRun(){if(!anActive()||lbBusy)return;if(!aiEnabled()){aiSettingsModal();return;}const f=anCur.f;
+  const P=await lbParas();if(!P.length){toast('No readable paragraphs in this file (a scanned PDF?)');return;}
+  const have=(lbData()||{items:{}}).items;const todo=lbBatches(P.filter(p=>!have[p.id]));if(!todo.length){toast('Every paragraph already has feedback. Use “Redo all” to start again.');return;}
+  const ctx=P.slice(0,4).map(p=>p.text).join(' ').slice(0,1200);lbBusy={f:f.id,done:0,n:todo.length,err:''};lbDraw();
+  for(const b of todo){if(!anActive()||anCur.f.id!==f.id)break;
+    try{const r=await aiExtract('review',{text:lbPrompt(b,ctx)});const arr=r&&(r.paras||r.paragraphs||(Array.isArray(r)?r:null));if(!arr)throw new Error('The AI gave no paragraph feedback');lbStore(arr);}
+    catch(x){lbBusy.err=x.message||String(x);break;}
+    lbBusy.done++;lbDraw();}
+  const err=lbBusy.err;lbBusy=null;lbDraw();toast(err?'Stopped: '+err+' — click “Continue” to finish the rest, or use Check with Dia':'Line-by-line feedback ready');}
+async function lbDiaCopy(){const P=await lbParas();const have=(lbData()||{items:{}}).items;const rest=P.filter(p=>!have[p.id]);const use=rest.length?rest:P;
+  const req=lbPrompt(use,P.slice(0,4).map(p=>p.text).join(' ').slice(0,1200)).replace('Return JSON only:','At the end of your answer, give the result as JSON in one ```json code block, with this shape:');
+  try{await navigator.clipboard.writeText(req);toast('Copied ('+use.length+' paragraphs). Paste it into the Dia chat, send, then paste Dia’s answer below.');}catch(x){const t=$('#lb_paste');if(t){t.value=req;t.select();}toast('Copy blocked: the request is in the box — press ⌘C.');}}
+function lbDiaPaste(){const t=$('#lb_paste'),s=(t&&t.value||'').trim();if(!s){toast('Paste Dia’s answer first');return;}
+  const blocks=[...s.matchAll(/```(?:json)?\s*([\s\S]*?)```/gi)].map(m=>m[1]);let arr=null;
+  for(const c of (blocks.length?blocks.reverse():[s.slice(s.indexOf('{'),s.lastIndexOf('}')+1)])){try{const o=JSON.parse(c);arr=o.paras||o.paragraphs||(Array.isArray(o)?o:null);if(arr)break;}catch(x){}}
+  if(!arr){toast('Couldn’t find the paragraph feedback. Paste Dia’s whole answer, including the ```json block.');return;}lbStore(arr);lbDraw();toast('Added feedback for '+arr.length+' paragraphs');}
+// Issues from the overall AI check, placed under the paragraph that contains their quote.
+function lbFromCheck(P){const a=aiOf(anCur.e,anCur.f);const iss=(a&&a.res&&a.res.issues)||[];const m={};const n=s=>anNorm(s||'');
+  iss.forEach(x=>{if(!x.quote)return;const q=n(x.quote).slice(0,40);const p=P.find(p=>n(p.text).includes(q));if(p)(m[p.id]=m[p.id]||[]).push({quote:x.quote,problem:x.text,severity:x.severity,criterion:x.criterion||'',generic:x.generic||'',fix:'',fromCheck:true});});return m;}
+function lbMark(text,pts){let h=esc(text);[...new Set(pts.map(p=>p.quote).filter(q=>q&&q.length>3))].forEach(q=>{const i=h.toLowerCase().indexOf(esc(q).toLowerCase());if(i<0)return;const L=esc(q).length;
+  const sv=(pts.find(p=>p.quote===q)||{}).severity;h=h.slice(0,i)+`<mark class="lbm sev-${esc(sv||'medium')}">`+h.slice(i,i+L)+'</mark>'+h.slice(i+L);});return h;}
+const LB_V={good:['✓ Good','var(--good)','var(--good-soft)'],ok:['◐ OK','var(--info)','var(--info-soft)'],weak:['◐ Weak','var(--warn)','var(--warn-soft)'],problem:['✗ Problem','var(--crit)','#fdecef'],skip:['—','var(--ink-mute)','var(--surface-2)']};
+async function lbHTML(){const {e,f}=anCur;const P=await lbParas();const D=(lbData()||{items:{}}).items,CK=lbFromCheck(P);
+  const done=P.filter(p=>D[p.id]).length;const allPts=[];
+  const rows=P.map(p=>{const d=D[p.id];const pts=(d&&d.points||[]).concat(d?[]:(CK[p.id]||[]));const v=d?(LB_V[(d.verdict||'').toLowerCase()]||LB_V.ok):null;
+    const crit=[...new Set([].concat(d&&d.criteria||[],pts.map(x=>x.criterion)).filter(Boolean).map(c=>String(c).toUpperCase()))];
+    if(lbFilt==='problems'&&!pts.length)return '';if(lbFilt==='high'&&!pts.some(x=>x.severity==='high'))return '';if(lbCrit!=='all'&&!crit.includes(lbCrit))return '';
+    const ptHTML=pts.map((x,k)=>{const key=p.id+'-'+k;allPts.push([x,key,p]);const added=aiAdded(e,f,{quote:x.quote,text:lbNote(x)});
+      return `<div class="lbpt sev-${esc(x.severity||'medium')}"><div class="lbq">“${esc(x.quote||'')}”${x.criterion?` <span class="tag type" style="font-size:10px">${esc(x.criterion)}</span>`:''}${x.fromCheck?' <span class="mini">from overall check</span>':''}</div>
+        <div><b class="mini" style="color:var(--crit)">🔴 Problem:</b> ${esc(x.problem||'')}</div>${x.fix?`<div><b class="mini" style="color:var(--good)">✅ Should say / include:</b> ${esc(x.fix)}</div>`:''}
+        <div class="lbgen"><b class="mini">💬 For the student:</b> <span>${esc(lbGen(x,key))}</span>
+          <div style="display:flex;gap:5px;margin-top:4px;flex-wrap:wrap"><button type="button" class="btn sm ghost" data-lbalt="${key}" style="padding:1px 7px;font-size:11px">↻ Other wording</button>
+          ${added?'<span class="mini" style="color:var(--good);font-weight:700;align-self:center">✓ Added to the file</span>':`<button type="button" class="btn sm primary" data-lbadd="${key}" style="padding:1px 8px;font-size:11px">＋ Add to file</button>`}
+          <button type="button" class="btn sm ghost" data-lbshow="${esc(x.quote||'')}" style="padding:1px 7px;font-size:11px">↗ Show in file</button></div></div></div>`;}).join('');
+    return `<div class="lbrow"><div class="lbl"><div class="lbid">${p.id}${p.page?` · p.${p.page}`:''}${p.sec?` · <span title="Section">${esc(p.sec.slice(0,50))}</span>`:''}</div><div class="lbt">${lbMark(p.text,pts)}</div></div>
+      <div class="lbr">${d?`<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:4px"><span class="tag" style="background:${v[2]};color:${v[1]};font-weight:700">${v[0]}</span>${crit.map(c=>`<span class="tag subj" style="font-size:10.5px">${esc(c)}</span>`).join('')}${d.role?`<span class="mini">${esc(d.role)}</span>`:''}</div>
+        ${d.good?`<div class="mini" style="color:var(--good);margin-bottom:4px"><b>Works:</b> ${esc(d.good)}</div>`:''}${ptHTML||(d.verdict==='skip'?'':'<div class="mini" style="color:var(--good)">No problems found in this paragraph.</div>')}`
+        :ptHTML||'<div class="mini" style="color:var(--ink-mute)">Not reviewed yet.</div>'}</div></div>`;}).join('');
+  lbAllPts=allPts;const nPts=allPts.length;
+  const chip=(v,l,a)=>`<button type="button" class="filt ${(a==='c'?lbCrit:lbFilt)===v?'active':''}" data-lb${a==='c'?'crit':'filt'}="${v}">${l}</button>`;
+  return `<div class="lbhead"><div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap"><b style="font-size:15px">📝 Line by line · ${esc(eeName(e))}</b><span class="mini">${esc(f.name)} · ${P.length} paragraphs · ${done} reviewed · ${nPts} point${nPts!==1?'s':''}</span><div style="flex:1"></div>
+      ${lbBusy?`<span class="mini"><span class="spinner" style="width:12px;height:12px;display:inline-block;vertical-align:-2px"></span> Reading part ${lbBusy.done+1} of ${lbBusy.n}…</span>`
+        :`<button class="btn sm primary" data-lbrun>${done?(done<P.length?'▶ Continue ('+(P.length-done)+' left)':'✓ All reviewed'):'🤖 Review every paragraph'}</button>${done?'<button class="btn sm ghost" data-lbredo>↻ Redo all</button>':''}`}
+      ${nPts?'<button class="btn sm" data-lbaddall>＋ Add all to file</button>':''}<button class="btn sm" data-lbclose>✕ Close</button></div>
+    <div class="filters" style="margin-top:7px">${chip('all','All paragraphs')}${chip('problems','Only with problems')}${chip('high','High severity')} <span style="width:10px"></span>${chip('all','All criteria','c')}${EE_C.map(c=>chip(c.id,c.id,'c')).join('')}</div>
+    <details class="aip-dia" style="margin-top:6px"><summary>🧭 Review with Dia instead (no Google limits)</summary><div class="mini" style="margin:5px 0">1. Copy the request · 2. paste it into a Dia chat and send · 3. paste Dia’s whole answer here.</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" data-lbdiacopy>📋 Copy request</button><textarea id="lb_paste" rows="2" placeholder="Paste Dia’s answer…" style="flex:1;min-width:200px;font-size:12px"></textarea><button class="btn sm primary" data-lbdiapaste>Use answer</button></div></details></div>
+  <div class="lbbody">${rows||'<p class="mini" style="padding:20px">Nothing matches this filter.</p>'}</div>`;}
+let lbAllPts=[];const lbPick={};
+const lbNote=x=>(x.problem||'')+(x.fix?' → Should: '+x.fix:'');
+function lbGen(x,key){const o=[...new Set([x.generic].concat(anGeneric((x.problem||'')+' '+(x.criterion||'')).map(g=>g.t)).filter(Boolean))];return o[(lbPick[key]||0)%o.length]||'';}
+async function lbDraw(){let ov=$('#lb_ov');if(!lbOpen||!anActive()){if(ov)ov.remove();return;}
+  if(!ov){ov=document.createElement('div');ov.id='lb_ov';document.body.appendChild(ov);
+    ov.onclick=async ev=>{const t=ev.target;const g=s=>t.closest(s);
+      if(g('[data-lbclose]')){lbOpen=false;lbDraw();return;}if(g('[data-lbrun]')){lbRun();return;}
+      if(g('[data-lbredo]')){if(!confirm('Clear the line-by-line feedback for this file and review it again?'))return;const a=aiOf(anCur.e,anCur.f);if(a)delete a.lines;save();lbDraw();return;}
+      const fl=g('[data-lbfilt]');if(fl){lbFilt=fl.dataset.lbfilt;lbDraw();return;}const cr=g('[data-lbcrit]');if(cr){lbCrit=cr.dataset.lbcrit;lbDraw();return;}
+      if(g('[data-lbdiacopy]')){lbDiaCopy();return;}if(g('[data-lbdiapaste]')){lbDiaPaste();return;}
+      const al=g('[data-lbalt]');if(al){lbPick[al.dataset.lbalt]=(lbPick[al.dataset.lbalt]||0)+1;lbDraw();return;}
+      const sh=g('[data-lbshow]');if(sh){lbOpen=false;lbDraw();setTimeout(()=>{if(!aiFindQuote(sh.dataset.lbshow))toast('Couldn’t find that exact text in the file');},150);return;}
+      const ad=g('[data-lbadd]'),aa=g('[data-lbaddall]');if(ad||aa){const L=lbAllPts.filter(z=>aa||z[1]===ad.dataset.lbadd).map(([x,key,p])=>[{quote:x.quote,page:p.page,text:lbNote(x),criterion:x.criterion,type:'',generic:lbGen(x,key)},'lb'+key]);
+        await aiAddIssues(L);lbDraw();}};}
+  const sc=ov.querySelector('.lbbody');const top=sc?sc.scrollTop:0;ov.innerHTML=await lbHTML();const sc2=ov.querySelector('.lbbody');if(sc2)sc2.scrollTop=top;}
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-lbpop]');if(!b)return;ev.preventDefault();if(!anActive()){toast('Switch the viewer to “Annotate” first');return;}lbOpen=true;lbDraw();});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&lbOpen&&!document.querySelector('.modal-bg,#an_comp')){lbOpen=false;lbDraw();}});
 function aiPanelHTML(){
   if(!anActive())return `<div class="mini" style="padding:10px">Switch the viewer to <b>Annotate</b> and open a file to check it with AI.</div>`;
   const {e,f}=anCur,a=aiOf(e,f),busy=aiBusy===f.id;
@@ -6280,6 +6387,7 @@ function aiPanelHTML(){
   const sev={high:0,medium:1,low:2};const iss=(r.issues||[]).slice().sort((x,y)=>(sev[x.severity]??1)-(sev[y.severity]??1));
   return head+`<div class="aip-top"><span class="tag" style="font-weight:700">${esc((r.status||'').toUpperCase()||'AI VIEW')}</span><span class="aip-tot">AI <b>${tot}</b>/${max}</span>${myT&&myT.any?`<span class="aip-tot">You <b>${myT.t}</b>${myT.done?'':'+'}/${K.total}</span>`:''}</div>
     ${r.summary?`<p class="aip-sum">${esc(r.summary)}</p>`:''}
+    <button type="button" class="btn sm" data-lbpop style="width:100%;margin:4px 0 8px">📑 Open line-by-line feedback (every paragraph)</button>
     <details open><summary>Suggested marks</summary>${crit}</details>
     ${a.how==="ia_assess"?"":aiGradeHTML(r)}
     <details open><summary>${a.how==="ia_assess"?"To improve":"Mistakes & issues"} (${iss.length})</summary>${a.how!=="ia_assess"&&iss.length?`<div style="display:flex;gap:6px;align-items:center;margin:4px 0 6px"><button type="button" class="btn sm primary" data-aiaddall>＋ Add all as comments</button><span class="mini">Your note = the problem · student sees only the generic comment</span></div>`:""}${iss.map((x,j)=>`<div class="aip-i sev-${esc(x.severity||'medium')}"><div class="aip-ih"><span class="tag type">${esc(x.type||'issue')}</span>${x.page?`<span class="mini">p.${+x.page}</span>`:''}${x.quote?`<button type="button" class="btn sm ghost" data-aiq="${j}" title="Show in the file">↗ Find</button>`:''}</div>${x.quote?`<div class="aip-q">“${esc(x.quote)}”</div>`:""}<div><b class="mini" style="color:var(--crit)">🔴 Problem:</b> ${esc(x.text||"")}</div>${a.how==="ia_assess"?"":`<div class="aip-gc2"><b class="mini">💬 For the student:</b> <span>${esc(aiGenOf(x,j))}</span><div style="display:flex;gap:5px;margin-top:4px;flex-wrap:wrap"><button type="button" class="btn sm ghost" data-aigalt="${j}" title="Another wording" style="padding:1px 7px;font-size:11.5px">↻ Other wording</button>${anActive()&&aiAdded(anCur.e,anCur.f,x)?`<span class="mini" style="color:var(--good);font-weight:700;align-self:center">✓ Added to the file</span>`:`<button type="button" class="btn sm primary" data-aiadd="${j}" style="padding:1px 8px;font-size:11.5px">＋ Add to file</button>`}</div></div>`}</div>`).join("")||"<div class=\"mini\">None listed.</div>"}</details>
