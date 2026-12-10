@@ -551,6 +551,10 @@
   mark.lbm{background:#fff1b8;border-bottom:2px solid var(--warn);padding:0 1px}mark.lbm.sev-high{background:#ffd9df;border-bottom-color:var(--crit)}mark.lbm.sev-low{background:#eef2f8;border-bottom-color:var(--line-strong)}
   .lbr{font-size:13px;line-height:1.5}.lbpt{border-left:3px solid var(--warn);background:var(--surface-2);border-radius:7px;padding:6px 9px;margin:6px 0;display:grid;gap:3px}.lbpt.sev-high{border-left-color:var(--crit)}.lbpt.sev-low{border-left-color:var(--line-strong)}
   .lbq{font-style:italic;color:var(--ink-soft);font-size:12.5px}.lbgen{margin-top:3px;padding:5px 7px;border:1px dashed var(--line-strong);border-radius:7px;background:var(--surface)}
+  .ais-list{max-height:62vh;overflow-y:auto;border:1px solid var(--line);border-radius:8px;padding:2px 8px;background:var(--surface)}
+  .ais{display:grid;grid-template-columns:24px 1fr;gap:7px;padding:8px 0;border-bottom:1px solid var(--line);font-size:12.5px;line-height:1.5}.ais-n{width:22px;height:22px;border-radius:11px;background:var(--brand);color:#fff;font-weight:800;font-size:11px;display:grid;place-items:center}
+  .ais-o{color:var(--crit);text-decoration:line-through;text-decoration-color:rgba(197,59,74,.45)}.ais-o .mini{text-decoration:none;display:inline-block}.ais-f{color:var(--good);font-weight:600}.ais-w{color:var(--ink)}
+  .ais-sec{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-mute);padding:8px 0 2px;border-bottom:2px solid var(--line)}
   .aip-gen{margin-top:7px;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--surface);display:grid;gap:3px;justify-items:start}
   .aip ul{margin:4px 0;padding-left:18px}.aip-foot{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
   .aip-dia{margin-top:10px;background:var(--surface-2);border-radius:8px;padding:6px 9px!important}.aip-dia summary{font-weight:700;color:var(--brand);font-size:12.5px}
@@ -6206,6 +6210,7 @@ function aiDetailPrompt(){
 Check these points for each criterion:\n${aiPointsBlock()}
 Add a top-level "rq":{"quote":"the research question exactly as written","elements":[{"name":"independent variable + range + unit | dependent variable + how measured | system: material / dimensions / apparatus | conditions or context | measurable and answerable","status":"yes | partly | no","detail":"what exactly is there or missing"}],"wording":[{"quote":"exact words","problem":"why the wording is weak (vague, ambiguous, wrong term, not measurable)","better":"precise wording"}],"model":"an example of a well-formed version, for the teacher only"}.
 Add a top-level "wording":[{"quote":"exact words from the work","problem":"what is wrong (wrong term, vague, contradictory, grammar that changes the meaning)","better":"better wording","criterion":"id"}] with up to 12 items.
+Add a top-level ${AI_STEPS_SPEC}. ${AI_STEPS_RULES}
 Keep every field short and specific to this work. Do not give generic advice.`;}
 function aiHasDetails(r){return !!(r&&(r.rq||(r.wording||[]).length||(r.criteria||[]).some(c=>c.checks||c.why||c.toNext)));}
 const AI_ST={yes:['✓','var(--good)'],partly:['◐','var(--warn)'],no:['✗','var(--crit)']};
@@ -6372,6 +6377,57 @@ async function lbDraw(){let ov=$('#lb_ov');if(!lbOpen||!anActive()){if(ov)ov.rem
   const sc=ov.querySelector('.lbbody');const top=sc?sc.scrollTop:0;ov.innerHTML=await lbHTML();const sc2=ov.querySelector('.lbbody');if(sc2)sc2.scrollTop=top;}
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-lbpop]');if(!b)return;ev.preventDefault();if(!anActive()){toast('Switch the viewer to “Annotate” first');return;}lbOpen=true;lbDraw();});
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&lbOpen&&!document.querySelector('.modal-bg,#an_comp')){lbOpen=false;lbDraw();}});
+/* ===================== Step-by-step corrections ===================== */
+// Every sentence that needs fixing, in the order it appears in the essay, explained in plain words for a beginner:
+// what the student wrote → what it should be → why, plus a generic comment you can put on the file.
+const AI_STEPS_SPEC=`"steps":[{"page":1,"section":"heading of the section it is in","quote":"the student's exact sentence or phrase, copied exactly","fix":"the corrected version, written out in full","why":"a simple explanation a beginner would understand: what the mistake is and why it matters for marks","type":"physics | calculation | units | uncertainty | wording | grammar | missing | structure | referencing","criterion":"criterion id","generic":"an open-ended comment for the student that points to the problem without giving the answer (IB rules)"}]`;
+const AI_STEPS_RULES=`Go through the work from the first line to the last, IN ORDER, and list EVERY sentence or phrase that needs correcting — physics errors, wrong numbers or units, unclear or wrong wording, grammar that changes the meaning, missing explanation, unsupported claims. Do not skip small ones and do not group them. Keep the steps in the order they appear. Write "why" in plain, simple language, as if explaining to someone new to marking. Up to 80 steps.`;
+function aiStepsPrompt(){return `You are an experienced IB Physics ${K.key==='ee'?'Extended Essay':'Internal Assessment'} examiner helping a teacher. ${AI_STEPS_RULES}
+Criteria: ${EE_C.map(c=>c.id+' '+c.name).join('; ')}.
+Return JSON only: {${AI_STEPS_SPEC}}`;}
+// Put the steps in reading order using where each quote sits in the file's text.
+async function aiStepsOrder(steps){let T='';try{T=anNorm(await aiFileText());}catch(x){}
+  return steps.map((s,k)=>{const q=anNorm(s.quote||'');let i=q?T.indexOf(q.slice(0,50)):-1;if(i<0&&q)i=T.indexOf(q.slice(0,24));
+    return Object.assign({},s,{pos:i>=0?i:((+s.page||0)*1e7+k)});}).sort((a,b)=>(a.pos-b.pos));}
+async function aiStepsSave(steps,how){const {e,f}=anCur;e.ai=e.ai||{};const a=e.ai[f.id]=e.ai[f.id]||{at:Date.now(),how:how||'dia',res:{criteria:[],issues:[]}};
+  a.res=a.res||{criteria:[],issues:[]};a.res.steps=await aiStepsOrder(steps);eeTouch(e);aiPanel();}
+let aiStepsBusy=false,aiStepsF='all';
+async function aiStepsGoogle(){if(!anActive()||aiStepsBusy)return;if(!aiEnabled()){aiSettingsModal();return;}aiStepsBusy=true;aiPanel();
+  let text='';try{text=await aiFileText();}catch(x){}const words=text.split(/\s+/);const parts=[];for(let i=0;i<words.length;i+=1400)parts.push(words.slice(i,i+1400).join(' '));
+  const all=[];let err='';for(let k=0;k<parts.length;k++){try{const r=await aiExtract('review',{text:aiStepsPrompt()+`\n\n=== PART ${k+1} OF ${parts.length} OF THE STUDENT WORK ===\n`+parts[k]});all.push(...((r&&r.steps)||[]));}catch(x){err=x.message||String(x);break;}}
+  aiStepsBusy=false;if(all.length)await aiStepsSave(all,'review');else aiPanel();toast(err?(all.length?'Got '+all.length+' corrections, then stopped: '+err:'Stopped: '+err+' — try Check with Dia'):all.length+' corrections, in order');}
+async function aiStepsCopy(){let text='';try{text=(await aiFileText()).replace(/\n{3,}/g,'\n\n');}catch(x){}
+  const req=aiStepsPrompt().replace('Return JSON only:','At the end of your answer, give the result as JSON in one ```json code block, with this shape:')+`\n\n=== STUDENT WORK (${anCur.f.name}) ===\n`+text.slice(0,120000);
+  try{await navigator.clipboard.writeText(req);toast('Copied. Paste it into the Dia chat and send, then paste the answer below.');}catch(x){const t=$('#ais_paste');if(t){t.value=req;t.select();}toast('Copy blocked: the request is in the box — press ⌘C.');}}
+async function aiStepsPaste(){const t=$('#ais_paste'),s=(t&&t.value||'').trim();if(!s){toast('Paste Dia’s answer first');return;}
+  const bl=[...s.matchAll(/```(?:json)?\s*([\s\S]*?)```/gi)].map(m=>m[1]);let st=null;
+  for(const c of (bl.length?bl.reverse():[s.slice(s.indexOf('{'),s.lastIndexOf('}')+1)])){try{const o=JSON.parse(c);st=o.steps||(Array.isArray(o)?o:null);if(st)break;}catch(x){}}
+  if(!st){toast('Couldn’t find the corrections. Paste Dia’s whole answer, including the ```json block.');return;}await aiStepsSave(st);toast(st.length+' corrections added, in order');}
+const AIS_T={physics:'⚛︎',calculation:'🧮',units:'📏',uncertainty:'±',wording:'✍️',grammar:'🔤',missing:'➕',structure:'🧱',referencing:'📚'};
+function aiStepsHTML(r){const S=(r&&r.steps)||[];const {e,f}=anCur;
+  const tools=`<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0">${aiStepsBusy?'<span class="mini"><span class="spinner" style="width:12px;height:12px;display:inline-block;vertical-align:-2px"></span> Reading the essay part by part…</span>':`<button type="button" class="btn sm" data-aisgo>🤖 ${S.length?'Redo':'Get'} with Google AI</button>`}</div>
+    <details class="aip-dia" ${S.length?'':'open'}><summary>🧭 ${S.length?'Redo':'Get'} with Dia (recommended)</summary><div class="mini" style="margin:4px 0">1. Copy the request · 2. paste it into a Dia chat and send · 3. paste Dia’s whole answer here.</div>
+      <button type="button" class="btn sm" data-aiscopy>📋 Copy request</button><textarea id="ais_paste" rows="2" placeholder="Paste Dia’s answer…" style="width:100%;margin-top:5px;font-size:12px"></textarea><button type="button" class="btn sm primary" data-aispaste style="margin-top:4px">Use answer</button></details>`;
+  if(!S.length)return `<details class="aip-gd" open><summary>🪜 Step-by-step corrections, in order</summary><div class="mini" style="margin:6px 0">Every sentence that needs fixing, from the first page to the last, in plain words: what the student wrote → what it should be → why. Get it below.</div>${tools}</details>`;
+  const types=[...new Set(S.map(s=>(s.type||'').toLowerCase()).filter(Boolean))];
+  const list=S.map((s,k)=>[s,k]).filter(([s])=>aiStepsF==='all'||(s.type||'').toLowerCase()===aiStepsF);let sec='';
+  const rows=list.map(([s,k])=>{const hd=s.section&&s.section!==sec?(sec=s.section,`<div class="ais-sec">${esc(s.section)}</div>`):'';const added=aiAdded(e,f,{quote:s.quote,text:aiStepNote(s)});
+    return `${hd}<div class="ais"><div class="ais-n">${k+1}</div><div style="min-width:0">
+      <div class="mini">${s.page?'p.'+esc(String(s.page))+' · ':''}${AIS_T[(s.type||'').toLowerCase()]||'•'} ${esc(s.type||'')}${s.criterion?' · '+esc(s.criterion):''}</div>
+      <div class="ais-o"><span class="mini">Wrote:</span> ${esc(s.quote||'')}</div>${s.fix?`<div class="ais-f"><span class="mini">Should be:</span> ${esc(s.fix)}</div>`:''}
+      ${s.why?`<div class="ais-w"><b class="mini">Why:</b> ${esc(s.why)}</div>`:''}
+      <div style="display:flex;gap:5px;margin-top:4px;flex-wrap:wrap"><button type="button" class="btn sm ghost" data-aiqt="${esc(s.quote||'')}" style="padding:1px 6px;font-size:11px">↗ Show</button>${added?'<span class="mini" style="color:var(--good);font-weight:700;align-self:center">✓ On the file</span>':`<button type="button" class="btn sm primary" data-aisadd="${k}" style="padding:1px 7px;font-size:11px" title="Adds a generic comment for the student here; the correction stays as your private note">＋ Add comment</button>`}</div></div></div>`;}).join('');
+  return `<details class="aip-gd" open><summary>🪜 Step-by-step corrections, in order (${S.length})</summary>
+    <div class="filters" style="margin:6px 0">${['all',...types].map(t=>`<button type="button" class="filt ${aiStepsF===t?'active':''}" data-aisf="${esc(t)}" style="padding:3px 9px;font-size:11.5px">${t==='all'?'All':esc(t)}</button>`).join('')}</div>
+    <button type="button" class="btn sm" data-aisaddall style="width:100%;margin-bottom:6px">＋ Add all as comments on the file</button>
+    <div class="ais-list">${rows}</div>${tools}</details>`;}
+const aiStepNote=s=>'Wrote: '+(s.quote||'')+(s.fix?' → Should be: '+s.fix:'')+(s.why?' · '+s.why:'');
+async function aiStepsClick(t){const A=aiOf(anCur.e,anCur.f);const S=(A&&A.res&&A.res.steps)||[];
+  if(t.closest('[data-aisgo]')){aiStepsGoogle();return true;}if(t.closest('[data-aiscopy]')){aiStepsCopy();return true;}if(t.closest('[data-aispaste]')){aiStepsPaste();return true;}
+  const fl=t.closest('[data-aisf]');if(fl){aiStepsF=fl.dataset.aisf;aiPanel();return true;}
+  const one=t.closest('[data-aisadd]'),all=t.closest('[data-aisaddall]');if(one||all){const L=S.map((s,k)=>[s,k]).filter(([s,k])=>all?(aiStepsF==='all'||(s.type||'').toLowerCase()===aiStepsF):k===+one.dataset.aisadd)
+    .map(([s,k])=>[{quote:s.quote,page:s.page,text:aiStepNote(s),criterion:s.criterion,type:s.type,generic:s.generic||(anGeneric((s.why||'')+' '+(s.type||''))[0]||{}).t||''},'s'+k]);await aiAddIssues(L);return true;}
+  return false;}
 function aiPanelHTML(){
   if(!anActive())return `<div class="mini" style="padding:10px">Switch the viewer to <b>Annotate</b> and open a file to check it with AI.</div>`;
   const {e,f}=anCur,a=aiOf(e,f),busy=aiBusy===f.id;
@@ -6389,6 +6445,7 @@ function aiPanelHTML(){
     ${r.summary?`<p class="aip-sum">${esc(r.summary)}</p>`:''}
     <button type="button" class="btn sm" data-lbpop style="width:100%;margin:4px 0 8px">📑 Open line-by-line feedback (every paragraph)</button>
     <details open><summary>Suggested marks</summary>${crit}</details>
+    ${a.how==="ia_assess"?"":aiStepsHTML(r)}
     ${a.how==="ia_assess"?"":aiGradeHTML(r)}
     <details open><summary>${a.how==="ia_assess"?"To improve":"Mistakes & issues"} (${iss.length})</summary>${a.how!=="ia_assess"&&iss.length?`<div style="display:flex;gap:6px;align-items:center;margin:4px 0 6px"><button type="button" class="btn sm primary" data-aiaddall>＋ Add all as comments</button><span class="mini">Your note = the problem · student sees only the generic comment</span></div>`:""}${iss.map((x,j)=>`<div class="aip-i sev-${esc(x.severity||'medium')}"><div class="aip-ih"><span class="tag type">${esc(x.type||'issue')}</span>${x.page?`<span class="mini">p.${+x.page}</span>`:''}${x.quote?`<button type="button" class="btn sm ghost" data-aiq="${j}" title="Show in the file">↗ Find</button>`:''}</div>${x.quote?`<div class="aip-q">“${esc(x.quote)}”</div>`:""}<div><b class="mini" style="color:var(--crit)">🔴 Problem:</b> ${esc(x.text||"")}</div>${a.how==="ia_assess"?"":`<div class="aip-gc2"><b class="mini">💬 For the student:</b> <span>${esc(aiGenOf(x,j))}</span><div style="display:flex;gap:5px;margin-top:4px;flex-wrap:wrap"><button type="button" class="btn sm ghost" data-aigalt="${j}" title="Another wording" style="padding:1px 7px;font-size:11.5px">↻ Other wording</button>${anActive()&&aiAdded(anCur.e,anCur.f,x)?`<span class="mini" style="color:var(--good);font-weight:700;align-self:center">✓ Added to the file</span>`:`<button type="button" class="btn sm primary" data-aiadd="${j}" style="padding:1px 8px;font-size:11.5px">＋ Add to file</button>`}</div></div>`}</div>`).join("")||"<div class=\"mini\">None listed.</div>"}</details>
     ${(r.strengths||[]).length?`<details><summary>Strengths (${r.strengths.length})</summary><ul>${r.strengths.map(s=>`<li>${esc(s)}</li>`).join('')}</ul></details>`:''}
@@ -6420,6 +6477,7 @@ function aiDiaPaste(){
   for(const c of cands){try{const o=JSON.parse(c);if(o&&Array.isArray(o.criteria)){j=o;break;}}catch(x){}}
   if(!j){toast('Couldn\'t find the marks in that text. Paste Dia\'s whole answer, including the ```json block.');return;}
   const {e,f}=anCur;e.ai=e.ai||{};e.ai[f.id]={at:Date.now(),how:'dia',res:j};eeTouch(e);aiPanel();toast('Dia\'s check is in the panel');
+  if(Array.isArray(j.steps)&&j.steps.length)aiStepsOrder(j.steps).then(s=>{j.steps=s;eeTouch(e);aiPanel();});
 }
 function aiSetupHTML(a){return `<details class="aip-setup"><summary>Set up · ${K.key==='ee'?'needed for essays':'for the full mistakes list'}</summary><div class="mini">The full review (marks, mistakes with quotes, next steps) uses a new <b>“review”</b> mode in your AI backend (the Cloudflare Worker behind “AI auto-extract”). ${K.key==='ia'?'Until it is added, IAs use the existing IA marking mode, which gives marks and suggestions but no list of mistakes.':'Until it is added, essays can’t be checked.'} Ask in chat for the update and paste your Worker’s code.</div></details>`;}
 function aiPanel(){
@@ -6430,6 +6488,7 @@ function aiPanel(){
     p.onclick=ev=>{const t=ev.target;
       if(t.closest('[data-aimin]')){eeView.ai=eeView.ai==='min'?'open':'min';eeViewSave();aiPanel();return;}
       if(t.closest('[data-aix]')){eeView.ai=false;eeViewSave();aiPanel();return;}
+      if(anActive()&&t.closest('[data-aisgo],[data-aiscopy],[data-aispaste],[data-aisf],[data-aisadd],[data-aisaddall]')){aiStepsClick(t);return;}
       const ad=t.closest('[data-aiadd],[data-aiaddall],[data-aigalt]');if(ad&&anActive()){const A=aiOf(anCur.e,anCur.f);const I=A&&A.res?aiSortIss(A.res):[];
         if(ad.dataset.aigalt!=null){const j=+ad.dataset.aigalt;aiGenPick[j]=(aiGenPick[j]||0)+1;aiPanel();return;}
         if(ad.dataset.aiadd!=null){const j=+ad.dataset.aiadd;if(I[j])aiAddIssues([[I[j],j]]);return;}
