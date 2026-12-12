@@ -555,6 +555,9 @@
   .ais{display:grid;grid-template-columns:24px 1fr;gap:7px;padding:8px 0;border-bottom:1px solid var(--line);font-size:12.5px;line-height:1.5}.ais-n{width:22px;height:22px;border-radius:11px;background:var(--brand);color:#fff;font-weight:800;font-size:11px;display:grid;place-items:center}
   .ais-o{color:var(--crit);text-decoration:line-through;text-decoration-color:rgba(197,59,74,.45)}.ais-o .mini{text-decoration:none;display:inline-block}.ais-f{color:var(--good);font-weight:600}.ais-w{color:var(--ink)}
   .ais-sec{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-mute);padding:8px 0 2px;border-bottom:2px solid var(--line)}
+  .aid{margin-top:6px;padding:7px 8px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);display:grid;gap:5px;font-size:12.5px}
+  .aid-me{justify-self:end;max-width:88%;background:var(--brand);color:#fff;border-radius:10px 10px 2px 10px;padding:5px 9px}.aid-ai{max-width:95%;background:var(--surface-2);border-radius:10px 10px 10px 2px;padding:6px 9px;display:grid;gap:4px}.aid-ai.err{color:var(--crit)}
+  .aid-ev{font-style:italic;color:var(--ink-soft);font-size:12px;border-left:3px solid var(--info);padding-left:6px}.aid-alt{display:flex;gap:6px;align-items:center;justify-content:space-between;border:1px dashed var(--line-strong);border-radius:6px;padding:4px 6px;background:var(--surface)}
   .aip-gen{margin-top:7px;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--surface);display:grid;gap:3px;justify-items:start}
   .aip ul{margin:4px 0;padding-left:18px}.aip-foot{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
   .aip-dia{margin-top:10px;background:var(--surface-2);border-radius:8px;padding:6px 9px!important}.aip-dia summary{font-weight:700;color:var(--brand);font-size:12.5px}
@@ -6412,11 +6415,12 @@ function aiStepsHTML(r){const S=(r&&r.steps)||[];const {e,f}=anCur;
   const types=[...new Set(S.map(s=>(s.type||'').toLowerCase()).filter(Boolean))];
   const list=S.map((s,k)=>[s,k]).filter(([s])=>aiStepsF==='all'||(s.type||'').toLowerCase()===aiStepsF);let sec='';
   const rows=list.map(([s,k])=>{const hd=s.section&&s.section!==sec?(sec=s.section,`<div class="ais-sec">${esc(s.section)}</div>`):'';const added=aiAdded(e,f,{quote:s.quote,text:aiStepNote(s)});
-    return `${hd}<div class="ais"><div class="ais-n">${k+1}</div><div style="min-width:0">
+    if(s.dismissed)return `${hd}<div class="ais" style="opacity:.55"><div class="ais-n" style="background:var(--ink-mute)">${k+1}</div><div><div class="mini"><s>${esc(s.quote||"")}</s> — <b style="color:var(--good)">left as the student wrote it</b>${s.dismissed.why?" · "+esc(s.dismissed.why):""} <button type="button" class="btn sm ghost" data-aidrestore="${k}" style="padding:0 6px;font-size:10.5px">Restore</button>${(s.chat||[]).length?` <button type="button" class="btn sm ghost" data-aidopen="${k}" style="padding:0 6px;font-size:10.5px">💬 ${s.chat.length}</button>`:""}</div>${aiDiscHTML(s,k)}</div></div>`;
+    return `${hd}<div class="ais"${aiDiscK===k?" style=\"background:var(--surface-2);border-radius:8px\"":""}><div class="ais-n">${k+1}</div><div style="min-width:0">
       <div class="mini">${s.page?'p.'+esc(String(s.page))+' · ':''}${AIS_T[(s.type||'').toLowerCase()]||'•'} ${esc(s.type||'')}${s.criterion?' · '+esc(s.criterion):''}</div>
       <div class="ais-o"><span class="mini">Wrote:</span> ${esc(s.quote||'')}</div>${s.fix?`<div class="ais-f"><span class="mini">Should be:</span> ${esc(s.fix)}</div>`:''}
       ${s.why?`<div class="ais-w"><b class="mini">Why:</b> ${esc(s.why)}</div>`:''}
-      <div style="display:flex;gap:5px;margin-top:4px;flex-wrap:wrap"><button type="button" class="btn sm ghost" data-aiqt="${esc(s.quote||'')}" style="padding:1px 6px;font-size:11px">↗ Show</button>${added?'<span class="mini" style="color:var(--good);font-weight:700;align-self:center">✓ On the file</span>':`<button type="button" class="btn sm primary" data-aisadd="${k}" style="padding:1px 7px;font-size:11px" title="Adds a generic comment for the student here; the correction stays as your private note">＋ Add comment</button>`}</div></div></div>`;}).join('');
+      <div style="display:flex;gap:5px;margin-top:4px;flex-wrap:wrap"><button type="button" class="btn sm ghost" data-aiqt="${esc(s.quote||"")}" style="padding:1px 6px;font-size:11px">↗ Show</button><button type="button" class="btn sm ${aiDiscK===k?"primary":""}" data-aidopen="${k}" style="padding:1px 7px;font-size:11px">💬 Discuss${(s.chat||[]).length?" ("+s.chat.length+")":""}</button>${s.decision==="keep"?"<span class=\"mini\" style=\"color:var(--crit);align-self:center\">✓ kept</span>":s.decision==="alternative"?"<span class=\"mini\" style=\"color:var(--info);align-self:center\">alternative used</span>":""}${added?'<span class="mini" style="color:var(--good);font-weight:700;align-self:center">✓ On the file</span>':`<button type="button" class="btn sm primary" data-aisadd="${k}" style="padding:1px 7px;font-size:11px" title="Adds a generic comment for the student here; the correction stays as your private note">＋ Add comment</button>`}</div>${aiDiscHTML(s,k)}</div></div>`;}).join('');
   return `<details class="aip-gd" open><summary>🪜 Step-by-step corrections, in order (${S.length})</summary>
     <div class="filters" style="margin:6px 0">${['all',...types].map(t=>`<button type="button" class="filt ${aiStepsF===t?'active':''}" data-aisf="${esc(t)}" style="padding:3px 9px;font-size:11.5px">${t==='all'?'All':esc(t)}</button>`).join('')}</div>
     <button type="button" class="btn sm" data-aisaddall style="width:100%;margin-bottom:6px">＋ Add all as comments on the file</button>
@@ -6425,9 +6429,60 @@ const aiStepNote=s=>'Wrote: '+(s.quote||'')+(s.fix?' → Should be: '+s.fix:'')+
 async function aiStepsClick(t){const A=aiOf(anCur.e,anCur.f);const S=(A&&A.res&&A.res.steps)||[];
   if(t.closest('[data-aisgo]')){aiStepsGoogle();return true;}if(t.closest('[data-aiscopy]')){aiStepsCopy();return true;}if(t.closest('[data-aispaste]')){aiStepsPaste();return true;}
   const fl=t.closest('[data-aisf]');if(fl){aiStepsF=fl.dataset.aisf;aiPanel();return true;}
-  const one=t.closest('[data-aisadd]'),all=t.closest('[data-aisaddall]');if(one||all){const L=S.map((s,k)=>[s,k]).filter(([s,k])=>all?(aiStepsF==='all'||(s.type||'').toLowerCase()===aiStepsF):k===+one.dataset.aisadd)
+  const one=t.closest('[data-aisadd]'),all=t.closest('[data-aisaddall]');if(one||all){const L=S.map((s,k)=>[s,k]).filter(([s,k])=>all?(!s.dismissed&&(aiStepsF==='all'||(s.type||'').toLowerCase()===aiStepsF)):k===+one.dataset.aisadd)
     .map(([s,k])=>[{quote:s.quote,page:s.page,text:aiStepNote(s),criterion:s.criterion,type:s.type,generic:s.generic||(anGeneric((s.why||'')+' '+(s.type||''))[0]||{}).t||''},'s'+k]);await aiAddIssues(L);return true;}
   return false;}
+/* ===================== Discuss one AI point, right in the panel ===================== */
+// Click 💬 Discuss on a correction: a small conversation opens under it. Each question goes to the AI with the
+// whole essay, the point being discussed and the conversation so far, so it can say where a value comes from,
+// whether the point stands, or give alternatives. The conversation is saved on the point.
+let aiDiscK=null,aiDiscBusy=null;const aiDiscDraft={};
+function aiDiscPrompt(s,chat,text){
+  return `You are an experienced IB Physics ${K.key==='ee'?'Extended Essay':'Internal Assessment'} examiner. A teacher is reviewing one correction that an AI made on a student's work and has a question about it. Answer the teacher directly and honestly.
+- Search the WHOLE student work below for anything relevant (values, equations, definitions, earlier sections). If you refer to something in the work, copy its exact words and give the page.
+- If the student's original wording is acceptable, say so plainly. If the correction was wrong or too strict, say so.
+- Explain in simple language.
+THE CORRECTION
+Page: ${s.page||'?'} · Type: ${s.type||''} · Criterion: ${s.criterion||''}
+Student wrote: "${s.quote||''}"
+AI said it should be: "${s.fix||''}"
+AI's reason: "${s.why||''}"
+CONVERSATION SO FAR
+${chat.map(m=>(m.who==='me'?'Teacher: ':'You: ')+m.t).join('\n')}
+Return JSON only: {"answer":"your reply to the teacher's last message","verdict":"keep | drop | alternative","alternatives":["other acceptable ways to handle this point (wording, a softer correction, or a different comment for the student) — empty if none"],"evidence":[{"quote":"exact words from the student work","page":1}]}
+=== STUDENT WORK ===
+${text}`;}
+async function aiDiscAsk(k){const A=aiOf(anCur.e,anCur.f);const s=A&&A.res&&A.res.steps&&A.res.steps[k];if(!s||aiDiscBusy!=null)return;
+  const q=(aiDiscDraft[k]||'').trim();if(!q){toast('Type your question first');return;}if(!aiEnabled()){aiSettingsModal();return;}
+  s.chat=s.chat||[];s.chat.push({who:'me',t:q,at:Date.now()});aiDiscDraft[k]='';aiDiscBusy=k;eeTouch(anCur.e);aiPanel();
+  try{let text='';try{text=(await aiFileText()).replace(/\n{3,}/g,'\n\n').slice(0,80000);}catch(x){}
+    const r=await aiExtract('review',{text:aiDiscPrompt(s,s.chat,text)});
+    const ans=r&&(r.answer||r.reply||r.summary);if(!ans)throw new Error('No answer came back');
+    s.chat.push({who:'ai',t:String(ans),verdict:(r.verdict||'').toLowerCase(),alts:Array.isArray(r.alternatives)?r.alternatives.filter(Boolean):[],ev:Array.isArray(r.evidence)?r.evidence.filter(x=>x&&x.quote):[],at:Date.now()});}
+  catch(x){s.chat.push({who:'ai',t:'⚠ '+(x.message||'The AI could not answer')+'. Try again in a minute.',err:true,at:Date.now()});}
+  aiDiscBusy=null;eeTouch(anCur.e);aiPanel();}
+const AID_V={keep:['Keep it','var(--crit)'],drop:['Student is right — drop it','var(--good)'],alternative:['There is an alternative','var(--info)']};
+function aiDiscHTML(s,k){if(aiDiscK!==k)return '';const chat=s.chat||[];
+  const msgs=chat.map((m,j)=>m.who==='me'?`<div class="aid-me">${esc(m.t)}</div>`
+    :`<div class="aid-ai ${m.err?'err':''}">${m.verdict&&AID_V[m.verdict]?`<div class="mini" style="font-weight:800;color:${AID_V[m.verdict][1]}">${AID_V[m.verdict][0]}</div>`:''}<div style="white-space:pre-wrap">${esc(m.t)}</div>
+      ${(m.ev||[]).map(v=>`<div class="aid-ev">“${esc(v.quote)}”${v.page?' · p.'+esc(String(v.page)):''} <button type="button" class="btn sm ghost" data-aiqt="${esc(v.quote)}" style="padding:0 5px;font-size:10.5px">↗ Show</button></div>`).join('')}
+      ${(m.alts||[]).map((t,a)=>`<div class="aid-alt"><span>${esc(t)}</span><button type="button" class="btn sm" data-aidalt="${k}|${j}|${a}" style="padding:1px 7px;font-size:11px">Use this</button></div>`).join('')}</div>`).join('');
+  return `<div class="aid" data-aidbox="${k}">${msgs||'<div class="mini">Ask anything about this point — e.g. “Where does x = 0.358 come from?”, “Is the student’s version acceptable?”, “Is there a gentler way?” The AI reads the whole essay to answer.</div>'}
+    ${aiDiscBusy===k?'<div class="mini"><span class="spinner" style="width:11px;height:11px;display:inline-block;vertical-align:-2px"></span> Thinking…</div>':''}
+    <div style="display:flex;gap:5px;margin-top:5px"><textarea data-aidq="${k}" rows="2" placeholder="Your question…  (⌘ + Enter to send)" style="flex:1;font:inherit;font-size:12.5px;border:1px solid var(--line-strong);border-radius:7px;padding:5px 7px">${esc(aiDiscDraft[k]||'')}</textarea>
+      <button type="button" class="btn sm primary" data-aidask="${k}" ${aiDiscBusy!=null?'disabled':''}>Ask</button></div>
+    <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:5px"><button type="button" class="btn sm" data-aidkeep="${k}" style="font-size:11px">✓ Keep the point</button><button type="button" class="btn sm" data-aiddrop="${k}" style="font-size:11px">✗ Student is right — leave it</button></div></div>`;}
+// Clicks and typing inside the discussion. Returns true when handled.
+function aiDiscClick(t){const A=anActive()&&aiOf(anCur.e,anCur.f);const S=(A&&A.res&&A.res.steps)||[];const g=s=>t.closest(s);
+  const op=g('[data-aidopen]');if(op){const k=+op.dataset.aidopen;aiDiscK=aiDiscK===k?null:k;aiPanel();setTimeout(()=>{const q=document.querySelector(`[data-aidq="${k}"]`);if(q)q.focus();},30);return true;}
+  const as=g('[data-aidask]');if(as){aiDiscAsk(+as.dataset.aidask);return true;}
+  const kp=g('[data-aidkeep]');if(kp){const s=S[+kp.dataset.aidkeep];if(s){s.decision='keep';delete s.dismissed;}aiDiscK=null;eeTouch(anCur.e);aiPanel();toast('Kept');return true;}
+  const dr=g('[data-aiddrop]');if(dr){const s=S[+dr.dataset.aiddrop];if(s){const why=prompt('Why is the student right? (optional, for your record)','');if(why===null)return true;s.dismissed={why:why.trim(),at:Date.now()};s.decision='drop';}aiDiscK=null;eeTouch(anCur.e);aiPanel();toast('Left as the student wrote it');return true;}
+  const rs=g('[data-aidrestore]');if(rs){const s=S[+rs.dataset.aidrestore];if(s){delete s.dismissed;delete s.decision;}eeTouch(anCur.e);aiPanel();return true;}
+  const al=g('[data-aidalt]');if(al){const [k,j,a]=al.dataset.aidalt.split('|').map(Number);const s=S[k];const m=s&&s.chat&&s.chat[j];if(m&&m.alts[a]!=null){s.fixOrig=s.fixOrig||s.fix;s.fix=m.alts[a];s.decision='alternative';}eeTouch(anCur.e);aiPanel();toast('Using the alternative');return true;}
+  return false;}
+document.addEventListener('input',ev=>{const q=ev.target.closest&&ev.target.closest('[data-aidq]');if(q)aiDiscDraft[+q.dataset.aidq]=q.value;});
+document.addEventListener('keydown',ev=>{const q=ev.target.closest&&ev.target.closest('[data-aidq]');if(q&&ev.key==='Enter'&&(ev.metaKey||ev.ctrlKey)){ev.preventDefault();aiDiscDraft[+q.dataset.aidq]=q.value;aiDiscAsk(+q.dataset.aidq);}});
 function aiPanelHTML(){
   if(!anActive())return `<div class="mini" style="padding:10px">Switch the viewer to <b>Annotate</b> and open a file to check it with AI.</div>`;
   const {e,f}=anCur,a=aiOf(e,f),busy=aiBusy===f.id;
@@ -6488,6 +6543,7 @@ function aiPanel(){
     p.onclick=ev=>{const t=ev.target;
       if(t.closest('[data-aimin]')){eeView.ai=eeView.ai==='min'?'open':'min';eeViewSave();aiPanel();return;}
       if(t.closest('[data-aix]')){eeView.ai=false;eeViewSave();aiPanel();return;}
+      if(anActive()&&t.closest('[data-aidopen],[data-aidask],[data-aidkeep],[data-aiddrop],[data-aidrestore],[data-aidalt]')){aiDiscClick(t);return;}
       if(anActive()&&t.closest('[data-aisgo],[data-aiscopy],[data-aispaste],[data-aisf],[data-aisadd],[data-aisaddall]')){aiStepsClick(t);return;}
       const ad=t.closest('[data-aiadd],[data-aiaddall],[data-aigalt]');if(ad&&anActive()){const A=aiOf(anCur.e,anCur.f);const I=A&&A.res?aiSortIss(A.res):[];
         if(ad.dataset.aigalt!=null){const j=+ad.dataset.aigalt;aiGenPick[j]=(aiGenPick[j]||0)+1;aiPanel();return;}
