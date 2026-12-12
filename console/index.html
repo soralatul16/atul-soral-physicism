@@ -6476,7 +6476,7 @@ async function aiDiscDiaCopy(k){const A=aiOf(anCur.e,anCur.f);const s=A&&A.res&&
   const q=(aiDiscDraft[k]||'').trim();if(q){s.chat=s.chat||[];s.chat.push({who:'me',t:q,at:Date.now()});aiDiscDraft[k]='';eeTouch(anCur.e);}
   let text='';try{text=(await aiFileText()).replace(/\n{3,}/g,'\n\n').slice(0,80000);}catch(x){}
   const req=aiDiscPrompt(s,s.chat||[],text).replace('Return JSON only:','Answer in plain words first. Then, at the end, give the same answer as JSON in one ```json code block, with this shape:');
-  try{await navigator.clipboard.writeText(req);toast('Copied. Paste it into the Dia chat (beside this page), send, then paste Dia’s answer in the box.');}catch(x){toast('Copy blocked — try again');}aiPanel();}
+  try{await navigator.clipboard.writeText(req);toast('Copied for the Dia chat. For an answer right here, use Ask instead.');}catch(x){toast('Copy blocked — try again');}if(q)aiPanel();}
 function aiDiscDiaPaste(k){const A=aiOf(anCur.e,anCur.f);const s=A&&A.res&&A.res.steps&&A.res.steps[k];const t=document.querySelector(`[data-aidpaste="${k}"]`);const v=(t&&t.value||'').trim();if(!s||!v){toast('Paste Dia’s answer first');return;}
   let r=null;const bl=[...v.matchAll(/```(?:json)?\s*([\s\S]*?)```/gi)].map(m=>m[1]);for(const c of bl.reverse()){try{r=JSON.parse(c);break;}catch(x){}}
   const plain=v.replace(/```[\s\S]*?```/g,'').trim();
@@ -6490,9 +6490,9 @@ function aiDiscHTML(s,k){if(aiDiscK!==k)return '';const chat=s.chat||[];
   return `<div class="aid" data-aidbox="${k}">${msgs||'<div class="mini">Ask anything about this point — e.g. “Where does x = 0.358 come from?”, “Is the student’s version acceptable?”, “Is there a gentler way?” The AI reads the whole essay to answer.</div>'}
     ${aiDiscBusy===k?'<div class="mini"><span class="spinner" style="width:11px;height:11px;display:inline-block;vertical-align:-2px"></span> Thinking…</div>':''}
     <div style="display:flex;gap:5px;margin-top:5px"><textarea data-aidq="${k}" rows="2" placeholder="Your question…  (⌘ + Enter to send)" style="flex:1;font:inherit;font-size:12.5px;border:1px solid var(--line-strong);border-radius:7px;padding:5px 7px">${esc(aiDiscDraft[k]||'')}</textarea>
-      <div style="display:grid;gap:4px">${aiNoReview?"":`<button type="button" class="btn sm primary" data-aidask="${k}" ${aiDiscBusy!=null?"disabled":""}>Ask</button>`}<button type="button" class="btn sm ${aiNoReview?"primary":""}" data-aiddia="${k}" title="Copy the question (with the essay) for the Dia chat">🧭 Ask Dia</button></div></div>
+      <div style="display:grid;gap:4px">${aiNoReview?"":`<button type="button" class="btn sm primary" data-aidask="${k}" ${aiDiscBusy!=null?"disabled":""}>Ask</button>`}${store.aiAskUrl&&!aiNoReview?"":`<button type="button" class="btn sm ${aiNoReview?"primary":""}" data-aiddia="${k}" title="Copy the question (with the essay) for the Dia chat">🧭 Ask Dia</button>`}</div></div>
     ${store.aiAskUrl?"":`<button type="button" class="btn sm ghost" data-aidsetup style="justify-self:start;font-size:11px;padding:1px 7px">⚡ Set up instant answers (one time)</button>`}
-    <div style="display:flex;gap:5px;margin-top:4px"><textarea data-aidpaste="${k}" rows="1" placeholder="Paste Dia’s answer here…" style="flex:1;font:inherit;font-size:12px;border:1px dashed var(--line-strong);border-radius:7px;padding:4px 7px"></textarea><button type="button" class="btn sm" data-aiddiapaste="${k}">Add answer</button></div>
+    <div style="display:${store.aiAskUrl&&!aiNoReview?"none":"flex"};gap:5px;margin-top:4px"><textarea data-aidpaste="${k}" rows="1" placeholder="Paste Dia’s answer here…" style="flex:1;font:inherit;font-size:12px;border:1px dashed var(--line-strong);border-radius:7px;padding:4px 7px"></textarea><button type="button" class="btn sm" data-aiddiapaste="${k}">Add answer</button></div>
     <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:5px"><button type="button" class="btn sm" data-aidkeep="${k}" style="font-size:11px">✓ Keep the point</button><button type="button" class="btn sm" data-aiddrop="${k}" style="font-size:11px">✗ Student is right — leave it</button></div></div>`;}
 // Clicks and typing inside the discussion. Returns true when handled.
 function aiDiscClick(t){const A=anActive()&&aiOf(anCur.e,anCur.f);const S=(A&&A.res&&A.res.steps)||[];const g=s=>t.closest(s);
@@ -6579,9 +6579,10 @@ function aiPanel(){
       const q=t.closest('[data-aiq]');if(q&&anActive()){const a=aiOf(anCur.e,anCur.f);const x=a&&a.res&&(a.res.issues||[]).slice().sort((x,y)=>({high:0,medium:1,low:2}[x.severity]??1)-({high:0,medium:1,low:2}[y.severity]??1))[+q.dataset.aiq];
         if(x&&!aiFindQuote(x.quote))toast('Couldn’t find that phrase in the file'+(x.page?' (look on p.'+x.page+')':''));}};}
   const min=eeView.ai==='min';p.classList.toggle('min',min);document.body.classList.toggle('ai-open',!min);
-  const st=p.querySelector('.aip-b');const keep=st?st.scrollTop:0;
+  const st=p.querySelector('.aip-b');const keep=st?st.scrollTop:0;const sl=p.querySelector('.ais-list');const keepL=sl?sl.scrollTop:0;const fq=document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.aidq;
   p.innerHTML=`<div class="aip-h"><b>🤖 AI check</b><span style="margin-left:auto;display:flex;gap:2px"><button type="button" class="x" data-aimin title="${min?'Expand':'Collapse'}">${min?'‹':'›'}</button><button type="button" class="x" data-aix title="Close">×</button></span></div><div class="aip-b">${aiPanelHTML()}</div>`;
-  const nb=p.querySelector('.aip-b');if(nb&&keep)nb.scrollTop=keep;
+  const nb=p.querySelector('.aip-b');if(nb&&keep)nb.scrollTop=keep;const nl=p.querySelector('.ais-list');if(nl&&keepL)nl.scrollTop=keepL;
+  if(fq!=null){const q=p.querySelector('[data-aidq="'+fq+'"]');if(q)q.focus();}
 }
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-aipop]');if(!b)return;ev.preventDefault();ev.stopPropagation();
   eeView.ai=eeView.ai&&eeView.ai!=='min'?false:'open';eeViewSave();aiPanel();});
