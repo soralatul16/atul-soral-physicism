@@ -28,6 +28,7 @@
     ['sims/myp-astrophysics.html',        'Exam prep',       'sims/myp-astrophysics-exam.html', 'Astrophysics',         '2026-11-10'],
     ['sims/myp-kinematics.html',          'Exam prep',       'sims/myp-kinematics-exam.html',   'Kinematics',           '2026-12-02'],
     ['sims/dp-b1-thermal.html',         'Exam prep',       'sims/dp-b1-exam.html',            'B.1 Thermal energy transfers', '2026-12-09'],
+    ['sims/dp-b2-greenhouse.html',      'Exam prep',       'sims/dp-b2-exam.html',            'B.2 Greenhouse effect', '2026-12-15'],
     ['sims/dp-b5-current-circuits.html',  'Exam prep',       'sims/dp-b5-exam.html',            'B.5 Current and circuits', '2026-11-30'],
     ['sims/dp-c1-shm.html',               'Exam prep',       'sims/dp-c1-exam.html',            'C.1 Simple harmonic motion', '2026-11-30'],
     ['sims/dp-c2-wave-model.html',      'Exam prep',       'sims/dp-c2-exam.html',            'C.2 Wave model',       '2026-12-04'],
