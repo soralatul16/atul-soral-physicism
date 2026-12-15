@@ -35,6 +35,7 @@
     ['sims/dp-e3-radioactive-decay.html', 'Exam prep',       'sims/dp-e3-exam.html',            'E.3 Radioactive decay', '2026-11-26'],
     ['sims/dp-e4-fission.html',           'Exam prep',       'sims/dp-e4-exam.html',            'E.4 Fission',           '2026-11-26'],
     ['sims/dp-e5-fusion-stars.html',      'Exam prep',       'sims/dp-e5-exam.html',            'E.5 Fusion and stars',  '2026-11-26'],
+    ['sims/igcse-power-notes.html',       'Exam prep',       'sims/igcse-power-exam.html',      '1.7.4 Power',           '2026-12-10'],
     ['sims/igcse-momentum-notes.html',    'Exam prep',       'sims/igcse-momentum-exam.html',   '1.6 Momentum',          '2026-11-29']
   ];
   var EXAM_BY_UNIT = {};
