@@ -7293,5 +7293,113 @@ try{
   try{if((location.hash||'').indexOf('#cap=')===0){const cap=decodeURIComponent(location.hash.slice(5));history.replaceState(null,'',location.pathname+location.search);if(cap.trim())localCaptureReview(cap,'',{});}}catch(e){}
 }catch(err){console.error('Boot error:',err);}})();
 </script>
+<!-- ===== IA topic import from Google Sheet (Dec 2026) ===== -->
+<script>
+(function(){
+  var KEY='asp_tracker_multi_v1';
+  var OLD=['Ms. Vrinda Thareja','Vrinda Thareja'], NEW=['Mr. Pankaj Agarwal','Pankaj Agarwal'];
+  function norm(s){return String(s||'').toLowerCase().replace(/[^a-z ]/g,' ').replace(/\s+/g,' ').trim();}
+  function blk(s){var m=String(s||'').toUpperCase().match(/B\s*\d+/);return m?m[0].replace(/\s/g,''):'';}
+  function h(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function parseCSV(t){var rows=[],r=[],f='',q=false;for(var i=0;i<t.length;i++){var c=t[i];
+    if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++;}else q=false;}else f+=c;}
+    else if(c=='"')q=true;else if(c==','){r.push(f);f='';}
+    else if(c=='\n'||c=='\r'){if(c=='\r'&&t[i+1]=='\n')i++;r.push(f);rows.push(r);r=[];f='';}else f+=c;}
+    if(f!==''||r.length){r.push(f);rows.push(r);}
+    return rows.filter(function(x){return x.some(function(v){return String(v).trim()!=='';});});}
+  function col(hd,test){for(var i=0;i<hd.length;i++){if(test(String(hd[i]).toLowerCase().trim()))return i;}return -1;}
+  function readSheet(text){
+    var rows=parseCSV(text.replace(/^\uFEFF/,'')),hd=rows.shift()||[];
+    var c={name:col(hd,x=>x.includes('full name')),email:col(hd,x=>x.includes('email')),
+      block:col(hd,x=>x.includes('block')),teacher:col(hd,x=>x==='teacher'),
+      dec:col(hd,x=>x==='decision'),ch:col(hd,x=>x.includes('approved choice')),
+      frq:col(hd,x=>x.includes('final research')),com:col(hd,x=>x.includes('comment')),
+      by:col(hd,x=>x.includes('decided by')),ts:col(hd,x=>x.includes('timestamp'))};
+    var chs=[1,2,3].map(n=>({t:col(hd,x=>x.includes('choice '+n)&&x.includes('topic')),
+      r:col(hd,x=>x.includes('choice '+n)&&x.includes('research')),
+      d:col(hd,x=>x.includes('choice '+n)&&x.includes('idea'))}));
+    if(c.name<0||chs[0].t<0)return null;
+    var g=(r,i)=>i<0?'':String(r[i]==null?'':r[i]).trim();
+    return rows.map(r=>({name:g(r,c.name),email:g(r,c.email),block:blk(g(r,c.block)),teacher:g(r,c.teacher),
+      decision:g(r,c.dec)||'Pending',choice:parseInt(g(r,c.ch),10)||0,finalRq:g(r,c.frq),
+      comment:g(r,c.com),by:g(r,c.by),submitted:g(r,c.ts),
+      choices:chs.map(k=>({topic:g(r,k.t),rq:g(r,k.r),idea:g(r,k.d)}))})).filter(x=>x.name);
+  }
+  function openImport(){
+    var inp=document.createElement('input');inp.type='file';inp.accept='.csv,text/csv';
+    inp.onchange=function(){var f=inp.files[0];if(!f)return;var rd=new FileReader();
+      rd.onload=function(){var rows=readSheet(rd.result);
+        if(!rows){alert('This file does not look like the IA Topic Register. Download the "Form Responses 1" tab as CSV.');return;}
+        preview(rows);};rd.readAsText(f);};
+    inp.click();
+  }
+  function preview(rows){
+    var store=JSON.parse(localStorage.getItem(KEY)||'{}'),yr=store.years&&store.years[store.activeYear];
+    if(!yr){alert('No academic year found in the console.');return;}
+    var g11=(yr.ias||[]).filter(a=>a.grade==='Grade 11').sort((a,b)=>String(a.student).localeCompare(b.student));
+    var matched=0;
+    var body=rows.map(function(r,i){
+      var hit=g11.filter(a=>norm(a.student)===norm(r.name)&&(!r.block||blk(a.block)===r.block));
+      if(hit.length!==1)hit=g11.filter(a=>norm(a.student)===norm(r.name));
+      var sel=hit.length===1?hit[0].id:'new';if(sel!=='new')matched++;
+      var pool=g11.filter(a=>!r.block||blk(a.block)===r.block);if(!pool.length)pool=g11;
+      var opts='<option value="new"'+(sel==='new'?' selected':'')+'>＋ Add as new student</option><option value="skip">Skip</option>'+
+        pool.map(a=>'<option value="'+h(a.id)+'"'+(a.id===sel?' selected':'')+'>'+h(a.student)+' · '+h(a.block)+'</option>').join('');
+      var col={Approved:'#1d7a4f',Revise:'#a86a10',Rejected:'#b23a4a'}[r.decision]||'#6b7280';
+      return '<tr><td>'+h(r.name)+'</td><td>'+h(r.block)+'</td><td style="color:'+col+';font-weight:600">'+h(r.decision)+(r.choice?' ('+r.choice+')':'')+
+        '</td><td><select data-row="'+i+'" style="width:100%;padding:4px">'+opts+'</select></td></tr>';}).join('');
+    var ov=document.createElement('div');
+    ov.style.cssText='position:fixed;inset:0;background:rgba(20,24,32,.45);z-index:99999;display:flex;align-items:center;justify-content:center;font-family:inherit';
+    ov.innerHTML='<div style="background:#fff;border-radius:14px;max-width:860px;width:94%;max-height:86vh;overflow:auto;padding:20px 22px;box-shadow:0 20px 60px rgba(0,0,0,.25)">'+
+      '<h2 style="margin:0 0 4px;font-size:20px">Import IA topics · Grade 11</h2>'+
+      '<p style="margin:0 0 12px;color:#555;font-size:13px">'+rows.length+' students in the sheet · '+matched+' matched automatically · '+(rows.length-matched)+' need a check. Change any match below if needed.</p>'+
+      '<label style="display:block;margin:0 0 12px;font-size:13px"><input type="checkbox" id="iaRen" checked> Also rename <b>Ms. Vrinda Thareja</b> to <b>Mr. Pankaj Agarwal</b> everywhere in this year (teachers, classes, timetable, IAs)</label>'+
+      '<table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="text-align:left;border-bottom:2px solid #ddd"><th style="padding:6px">Student (sheet)</th><th>Block</th><th>Decision</th><th style="width:40%">Match in console</th></tr></thead><tbody>'+body+'</tbody></table>'+
+      '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px"><button id="iaCancel" style="padding:8px 16px;border-radius:8px;border:1px solid #ccc;background:#fff;cursor:pointer">Cancel</button>'+
+      '<button id="iaGo" style="padding:8px 18px;border-radius:8px;border:0;background:#1f4e5a;color:#fff;font-weight:600;cursor:pointer">Import</button></div></div>';
+    document.body.appendChild(ov);
+    ov.querySelector('#iaCancel').onclick=()=>ov.remove();
+    ov.querySelector('#iaGo').onclick=function(){
+      var picks={};ov.querySelectorAll('select[data-row]').forEach(s=>picks[s.dataset.row]=s.value);
+      apply(rows,picks,ov.querySelector('#iaRen').checked);};
+  }
+  function apply(rows,picks,rename){
+    var store=JSON.parse(localStorage.getItem(KEY)||'{}'),yr=store.years[store.activeYear];
+    if(rename){var s=JSON.stringify(yr);for(var k=0;k<OLD.length;k++)s=s.split(OLD[k]).join(NEW[k]);yr=JSON.parse(s);}
+    yr.ias=yr.ias||[];var upd=0,add=0;
+    rows.forEach(function(r,i){
+      var p=picks[i];if(p==='skip')return;
+      var ia=p==='new'?null:yr.ias.find(a=>a.id===p);
+      if(!ia){ia={id:'ia'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),student:r.name,sid:'',block:r.block,
+        grade:'Grade 11',hl:'',supervisor:'',topic:'',rq:'',stage:'Proposal',due:null,files:[],fileName:'',fileThumb:null,
+        review:{},notes:'',aiChecked:false,createdAt:Date.now()};yr.ias.push(ia);add++;}else upd++;
+      var t=r.teacher;if(rename)for(var k=0;k<OLD.length;k++)if(t===OLD[k])t=NEW[k];
+      if(t)ia.supervisor=t;if(r.block&&!ia.block)ia.block=r.block;
+      var ok=r.decision==='Approved'&&r.choice>=1&&r.choice<=3;
+      if(ok){ia.topic=r.choices[r.choice-1].topic;ia.rq=r.finalRq||r.choices[r.choice-1].rq;}
+      ia.iaSelection={decision:r.decision,choice:r.choice,comment:r.comment,decidedBy:r.by,email:r.email,submitted:r.submitted,choices:r.choices,imported:new Date().toISOString()};
+      var lines=['[IA selection]','Decision: '+r.decision+(r.choice?' (choice '+r.choice+')':'')+(r.by?' · by '+r.by:'')];
+      if(r.comment)lines.push('Comment: '+r.comment);
+      r.choices.forEach((c,n)=>{if(c.topic)lines.push((n+1)+') '+c.topic+(c.rq?' — '+c.rq:'')+(c.idea?'\n   Idea: '+c.idea:''));});
+      lines.push('[/IA selection]');
+      var old=String(ia.notes||'').replace(/\[IA selection\][\s\S]*?\[\/IA selection\]\s*/g,'').trim();
+      ia.notes=lines.join('\n')+(old?'\n\n'+old:'');
+    });
+    store.years[store.activeYear]=yr;store.view='ia';
+    localStorage.setItem(KEY,JSON.stringify(store));
+    alert('IA topics imported: '+upd+' updated, '+add+' added.'+(rename?'\nMs. Vrinda Thareja renamed to Mr. Pankaj Agarwal.':'')+'\nThe console will now reload.');
+    location.reload();
+  }
+  function addButton(){
+    if(document.getElementById('iaImportBtn'))return;
+    var target=Array.from(document.querySelectorAll('a,button,div,li')).find(e=>e.children.length<=2&&e.textContent.trim()==='Restore / Import');
+    var b=document.createElement(target?target.tagName:'button');b.id='iaImportBtn';
+    if(target){b.className=target.className;b.style.cursor='pointer';b.textContent='⇪ Import IA topics';target.parentNode.insertBefore(b,target.nextSibling);}
+    else{b.textContent='⇪ Import IA topics';b.style.cssText='position:fixed;left:16px;bottom:16px;z-index:9999;padding:9px 14px;border-radius:9px;border:0;background:#1f4e5a;color:#fff;font-weight:600;cursor:pointer';document.body.appendChild(b);}
+    b.onclick=function(e){e.preventDefault();e.stopPropagation();openImport();};
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(addButton,400));else setTimeout(addButton,400);
+})();
+</script>
 </body>
 </html>
