@@ -37,6 +37,8 @@
     ['sims/dp-e4-fission.html',           'Exam prep',       'sims/dp-e4-exam.html',            'E.4 Fission',           '2026-11-26'],
     ['sims/dp-e5-fusion-stars.html',      'Exam prep',       'sims/dp-e5-exam.html',            'E.5 Fusion and stars',  '2026-11-26'],
     ['sims/igcse-power-notes.html',       'Exam prep',       'sims/igcse-power-exam.html',      '1.7.4 Power',           '2026-12-10'],
+    ['sims/igcse-pressure-notes.html',    'Exam prep',       'sims/igcse-pressure-exam.html',   '1.8 Pressure',          '2026-12-16'],
+    ['sims/igcse-states-notes.html',      'Exam prep',       'sims/igcse-states-exam.html',     '2.1.1 States of matter', '2026-12-21'],
     ['sims/igcse-momentum-notes.html',    'Exam prep',       'sims/igcse-momentum-exam.html',   '1.6 Momentum',          '2026-11-29']
   ];
   var EXAM_BY_UNIT = {};
