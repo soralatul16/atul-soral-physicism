@@ -20,10 +20,10 @@
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function toDate(t) { if (!t) return null; if (t.toDate) return t.toDate(); var d = new Date(t); return isNaN(d) ? null : d; }
-  function uid() { return window.studentDocId || window.studentId || 'me'; }
+  function uid() { return window.studentDocId || (window.currentUser && window.currentUser.uid) || window.studentId || 'me'; }
   var MEM = {};
   function store(k, v) {
-    var key = 'aspBoost_' + k + '_' + uid();
+    var key = 'aspBoost_' + k + '_' + ctx().prog + '_' + uid();
     try { if (v === undefined) return JSON.parse(localStorage.getItem(key) || 'null'); localStorage.setItem(key, JSON.stringify(v)); }
     catch (e) { if (v === undefined) return key in MEM ? MEM[key] : null; MEM[key] = v; }
   }
@@ -31,15 +31,43 @@
   function prevWeek(k) { var d = new Date(Date.UTC(Math.floor(k / 100), 0, 4 + ((k % 100) - 1) * 7 - 7)); return weekKey(new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())); }
 
   var LEVELS = ['Quark', 'Electron', 'Photon', 'Proton', 'Neutron', 'Nucleus', 'Atom', 'Molecule', 'Planet', 'Star', 'Supernova', 'Galaxy'];
-  var THEMES = { A: 'Space, time & motion', B: 'Particulate nature of matter', C: 'Wave behaviour', D: 'Fields', E: 'Nuclear & quantum' };
+
+  /* Which course and page are we on?
+       dashboard = dp-student-dashboard.html (DP, and IGCSE/MYP via ?prog=)
+       myphome   = myp-practice.html (MYP students' home page)              */
+  var MASTERY = {
+    dp:    { title: 'Mastery by theme', keys: { A: 'Space, time & motion', B: 'Particulate nature of matter', C: 'Wave behaviour', D: 'Fields', E: 'Nuclear & quantum' }, re: /\b([A-E])\.\d/, explorer: 'Complete work in 3 different themes' },
+    igcse: { title: 'Mastery by topic', keys: { 1: 'Motion, forces & energy', 2: 'Thermal physics', 3: 'Waves', 4: 'Electricity & magnetism', 5: 'Nuclear physics', 6: 'Space physics' }, re: /\b([1-6])\.\d/, explorer: 'Complete work in 3 different topics' },
+    myp:   { title: 'Criteria levels', keys: { A: 'Knowing & understanding', B: 'Inquiring & designing', C: 'Processing & evaluating', D: 'Reflecting on impacts of science' }, crit: true, explorer: 'Be assessed on all 4 criteria' }
+  };
+  function ctx() {
+    var onMypHome = Array.isArray(window.mypAssignments) && typeof window.renderMYPAssignments === 'function' && !$('attemptView');
+    if (onMypHome) return { prog: 'myp', page: 'myphome', asg: window.mypAssignments || [], subs: window.mypSubmissions || [], start: 'startMYPAssign', fb: 'viewMYPFeedback' };
+    var p = window.currentProgramme === 'myp' ? 'myp' : (window.currentProgramme === 'igcse' ? 'igcse' : 'dp');
+    return { prog: p, page: 'dashboard', asg: window.allAssignments || [], subs: window.allSubmissions || [], start: 'startTask', fb: 'viewFeedback' };
+  }
+  /* percentage for one marked submission: marks for DP/IGCSE, criterion levels (out of 8) for MYP */
+  function pctOf(s, a) {
+    if (s.criterionLevels && typeof s.criterionLevels === 'object') {
+      var t = 0, n = 0; ['A', 'B', 'C', 'D'].forEach(function (c) { var v = parseFloat(s.criterionLevels[c]); if (!isNaN(v)) { t += v; n++; } });
+      return n ? Math.round(100 * t / (n * 8)) : null;
+    }
+    if (typeof s.totalScore === 'number' && (a.totalMarks || 0) > 0) return Math.round(100 * s.totalScore / a.totalMarks);
+    return null;
+  }
+  function scoreText(s, a) {
+    if (s.criterionLevels) return ['A', 'B', 'C', 'D'].filter(function (c) { return s.criterionLevels[c] !== undefined; }).map(function (c) { return 'Crit ' + c + ': ' + s.criterionLevels[c]; }).join(' · ');
+    return s.totalScore + ' / ' + a.totalMarks + ' marks';
+  }
 
   /* ---------------- work out the student's progress ---------------- */
   function compute() {
-    var asg = window.allAssignments || [], subs = window.allSubmissions || [];
+    var C = ctx(), M = MASTERY[C.prog];
+    var asg = C.asg, subs = C.subs;
     var byId = {}; asg.forEach(function (a) { byId[a.id] = a; });
     var done = subs.filter(function (s) { return s.status && s.status !== 'draft' && byId[s.assignmentId]; });
-    var scored = done.filter(function (s) { return (s.status === 'graded' || s.status === 'released') && typeof s.totalScore === 'number' && (byId[s.assignmentId].totalMarks || 0) > 0; })
-      .map(function (s) { var a = byId[s.assignmentId]; return { s: s, a: a, pct: Math.round(100 * s.totalScore / a.totalMarks), at: toDate(s.submittedAt) || toDate(s.startedAt) || new Date(0) }; })
+    var scored = done.filter(function (s) { return (s.status === 'graded' || s.status === 'released') && pctOf(s, byId[s.assignmentId]) != null; })
+      .map(function (s) { var a = byId[s.assignmentId]; return { s: s, a: a, pct: pctOf(s, a), at: toDate(s.submittedAt) || toDate(s.startedAt) || new Date(0) }; })
       .sort(function (x, y) { return x.at - y.at; });
 
     var onTime = done.filter(function (s) { var a = byId[s.assignmentId], at = toDate(s.submittedAt); return a.dueDate && at && at <= new Date(a.dueDate); }).length;
@@ -56,10 +84,17 @@
     var wk = weekKey(new Date()), streak = 0; if (!weeks[wk]) wk = prevWeek(wk);
     while (weeks[wk]) { streak++; wk = prevWeek(wk); }
 
-    // mastery by DP theme (from titles such as "E.3 Radioactive decay")
+    // mastery: DP themes A–E / IGCSE topics 1–6 from task titles ("E.3 …", "4.3 …"); MYP criteria A–D from levels
     var mastery = {};
-    scored.forEach(function (r) { var m = /\b([A-E])\.\d/.exec(r.a.title || r.a.topic || ''); var t = m ? m[1] : null; if (!t) return; (mastery[t] = mastery[t] || []).push(r.pct); });
-    var themesDone = Object.keys(mastery).length;
+    scored.forEach(function (r) {
+      if (M.crit) {
+        var L = r.s.criterionLevels || {};
+        Object.keys(M.keys).forEach(function (c) { var v = parseFloat(L[c]); if (!isNaN(v)) (mastery[c] = mastery[c] || []).push(Math.round(100 * v / 8)); });
+      } else {
+        var m = M.re.exec(r.a.title || r.a.topic || ''); if (m) (mastery[m[1]] = mastery[m[1]] || []).push(r.pct);
+      }
+    });
+    var themesDone = Object.keys(mastery).length, explorerNeed = M.crit ? 4 : 3;
 
     var best = scored.reduce(function (m, r) { return r.pct > m ? r.pct : m; }, 0);
     var avg = scored.length ? Math.round(scored.reduce(function (t, r) { return t + r.pct; }, 0) / scored.length) : null;
@@ -69,11 +104,11 @@
       { id: 'ontime', ic: '⏰', name: 'Right on Time', how: 'Hand in 3 tasks before the deadline', got: onTime >= 3 },
       { id: 'early', ic: '🌅', name: 'Early Bird', how: 'Hand in a task a full day early', got: early >= 1 },
       { id: 'focus', ic: '🧘', name: 'Laser Focus', how: 'Finish a timed test with no focus warnings', got: focused >= 1 },
-      { id: 'sharp', ic: '🎯', name: 'Sharpshooter', how: 'Score 80% or more', got: best >= 80 },
-      { id: 'perfect', ic: '💯', name: 'Full Marks', how: 'Score 100% on any task', got: best >= 100 },
+      { id: 'sharp', ic: '🎯', name: 'Sharpshooter', how: M.crit ? 'Average level 7 or more on a task' : 'Score 80% or more', got: M.crit ? best >= 87 : best >= 80 },
+      { id: 'perfect', ic: '💯', name: M.crit ? 'Top Level' : 'Full Marks', how: M.crit ? 'Get level 8 on every criterion in a task' : 'Score 100% on any task', got: best >= 100 },
       { id: 'comeback', ic: '📈', name: 'Comeback', how: 'Beat your score on a retake', got: comeback },
       { id: 'streak', ic: '🔥', name: 'On Fire', how: 'Finish work 3 weeks in a row', got: streak >= 3 },
-      { id: 'explorer', ic: '🌌', name: 'Explorer', how: 'Complete work in 3 different themes', got: themesDone >= 3 },
+      { id: 'explorer', ic: '🌌', name: 'Explorer', how: M.explorer, got: themesDone >= explorerNeed },
       { id: 'ten', ic: '🏅', name: 'Ten Down', how: 'Finish 10 tasks', got: done.length >= 10 }
     ];
     var gotCount = badges.filter(function (b) { return b.got; }).length;
@@ -83,7 +118,7 @@
     var next = asg.filter(function (a) { return a.status !== 'closed' && a.dueDate && !subs.some(function (s) { return s.assignmentId === a.id; }); })
       .sort(function (x, y) { return new Date(x.dueDate) - new Date(y.dueDate); })[0] || null;
 
-    return { done: done, scored: scored, best: best, avg: avg, streak: streak, badges: badges, xp: xp, lvl: lvl, mastery: mastery, next: next, byId: byId };
+    return { C: C, M: M, done: done, scored: scored, best: best, avg: avg, streak: streak, badges: badges, xp: xp, lvl: lvl, mastery: mastery, next: next, byId: byId };
   }
 
   /* ---------------- progress panel ---------------- */
@@ -99,17 +134,27 @@
   }
   var countdownTimer = null;
   function renderPanel() {
-    var wrap = document.querySelector('.wrap'); if (!wrap) return;
-    var P = compute();
+    var P = compute(), C = P.C, M = P.M;
     var el = $('sbPanel');
-    if (!el) { el = document.createElement('div'); el.id = 'sbPanel'; var first = wrap.querySelector('.section'); wrap.insertBefore(el, first); }
+    if (!el) {
+      el = document.createElement('div'); el.id = 'sbPanel';
+      if (C.page === 'myphome') {
+        var sec = $('asgnSection'); if (!sec) return;
+        var hdr = sec.querySelector('.section-hdr');
+        if (hdr && hdr.nextSibling) sec.insertBefore(el, hdr.nextSibling); else sec.insertBefore(el, sec.firstChild);
+      } else {
+        var wrap = document.querySelector('.wrap'); if (!wrap) return;
+        wrap.insertBefore(el, wrap.querySelector('.section'));
+      }
+    }
+    function fmt(p) { return p == null ? '—' : (M.crit ? (p * 8 / 100).toFixed(1) + ' / 8' : p + '%'); }
     var into = P.xp % 150, pctLvl = Math.round(100 * into / 150);
     var nextLvl = P.lvl < LEVELS.length - 1 ? LEVELS[P.lvl + 1] : 'max level';
     var last = P.scored.length ? P.scored[P.scored.length - 1] : null;
 
-    var masteryHtml = Object.keys(THEMES).map(function (t) {
+    var masteryHtml = Object.keys(M.keys).map(function (t) {
       var l = P.mastery[t]; var v = l ? Math.round(l.reduce(function (a, b) { return a + b; }, 0) / l.length) : null;
-      return '<div class="sb-m"><span class="sb-mt"><b>' + t + '</b> ' + esc(THEMES[t]) + '</span><span class="sb-mv">' + (v == null ? '—' : v + '%') + '</span>' +
+      return '<div class="sb-m"><span class="sb-mt"><b>' + t + '</b> ' + esc(M.keys[t]) + '</span><span class="sb-mv">' + fmt(v) + '</span>' +
         '<div class="sb-bar"><i style="width:' + (v || 0) + '%;background:' + (v == null ? 'transparent' : v >= 75 ? 'var(--sb-g-mint)' : v >= 50 ? 'var(--sb-g-teal)' : 'var(--sb-g-amber)') + '"></i></div></div>';
     }).join('');
 
@@ -119,7 +164,7 @@
 
     var nextHtml = P.next
       ? '<div class="sb-next-t">' + esc(P.next.title || 'Next task') + '</div><div class="sb-count" id="sbCount"></div>' +
-        '<button class="sb-btn" onclick="startTask(\'' + esc(P.next.id) + '\')">' + (P.next.type === 'hw' ? '📝 Start now' : '🚀 Start test') + '</button>'
+        '<button class="sb-btn" onclick="' + C.start + '(\'' + esc(P.next.id) + '\')">' + (P.next.type === 'hw' ? '📝 Start now' : '🚀 Start test') + '</button>'
       : '<div class="sb-next-t">Nothing due 🎉</div><div class="sb-empty">You are all caught up. Try a simulation or practise past questions.</div>';
 
     el.innerHTML =
@@ -127,12 +172,12 @@
         '<div class="sb-card sb-level"><div class="sb-lbl">Your level</div><div class="sb-lv">' + ['⚛️','⚡','💡','🔴','⚪','🟣','🧿','🧬','🪐','⭐','💥','🌌'][P.lvl] + ' ' + LEVELS[P.lvl] + '</div>' +
           '<div class="sb-xpbar"><i style="width:' + pctLvl + '%"></i></div><div class="sb-sub">' + P.xp + ' XP · ' + (150 - into) + ' XP to ' + nextLvl + '</div></div>' +
         '<div class="sb-card sb-streak"><div class="sb-lbl">Weekly streak</div><div class="sb-big">🔥 ' + P.streak + '</div><div class="sb-sub">' + (P.streak ? 'weeks in a row. Keep it going!' : 'Finish a task this week to start one') + '</div></div>' +
-        '<div class="sb-card sb-best"><div class="sb-lbl">Best score</div><div class="sb-big">' + (P.scored.length ? P.best + '%' : '—') + '</div><div class="sb-sub">' + (P.avg == null ? 'No marks yet' : 'Average ' + P.avg + '%' + (last ? ' · last ' + last.pct + '%' : '')) + '</div></div>' +
+        '<div class="sb-card sb-best"><div class="sb-lbl">' + (M.crit ? 'Best average level' : 'Best score') + '</div><div class="sb-big">' + (P.scored.length ? fmt(P.best) : '—') + '</div><div class="sb-sub">' + (P.avg == null ? 'No marks yet' : 'Average ' + fmt(P.avg) + (last ? ' · last ' + fmt(last.pct) : '')) + '</div></div>' +
         '<div class="sb-card sb-nextc"><div class="sb-lbl">Next up</div>' + nextHtml + '</div>' +
       '</div>' +
       '<div class="sb-grid2">' +
-        '<div class="sb-card"><h4>📈 Score trend</h4>' + sparkline(P.scored.slice(-10).map(function (r) { return r.pct; })) + '</div>' +
-        '<div class="sb-card"><h4>🧭 Mastery by theme</h4>' + masteryHtml + '</div>' +
+        '<div class="sb-card"><h4>📈 ' + (M.crit ? 'Level trend' : 'Score trend') + '</h4>' + sparkline(P.scored.slice(-10).map(function (r) { return r.pct; })) + '</div>' +
+        '<div class="sb-card"><h4>🧭 ' + M.title + '</h4>' + masteryHtml + '</div>' +
       '</div>' +
       '<div class="sb-card"><h4>🏆 Badges <span class="sb-tag">' + P.badges.filter(function (b) { return b.got; }).length + ' of ' + P.badges.length + '</span></h4><div class="sb-badges">' + badgesHtml + '</div></div>';
 
@@ -153,19 +198,21 @@
 
   /* ---------------- new badges + newly released results ---------------- */
   function celebrate(P) {
+    function isRel(s) { return s.status === 'released' && pctOf(s, P.byId[s.assignmentId]) != null; }
     var seenB = store('badges') || null, gotIds = P.badges.filter(function (b) { return b.got; }).map(function (b) { return b.id; });
-    var seenR = store('released'), relIds = P.done.filter(function (s) { return s.status === 'released' && typeof s.totalScore === 'number'; }).map(function (s) { return s.id; });
+    var seenR = store('released'), relIds = P.done.filter(isRel).map(function (s) { return s.id; });
     if (seenB === null || seenR === null) { store('badges', gotIds); store('released', relIds); return; } // first visit: no fireworks for old work
     var newB = P.badges.filter(function (b) { return b.got && seenB.indexOf(b.id) === -1; });
-    var newR = P.done.filter(function (s) { return s.status === 'released' && typeof s.totalScore === 'number' && seenR.indexOf(s.id) === -1; });
+    var newR = P.done.filter(function (s) { return isRel(s) && seenR.indexOf(s.id) === -1; });
     store('badges', gotIds); store('released', relIds);
     if (!newB.length && !newR.length) return;
     var html = '';
     newR.slice(0, 3).forEach(function (s) {
-      var a = P.byId[s.assignmentId], pct = a.totalMarks ? Math.round(100 * s.totalScore / a.totalMarks) : 0;
+      var a = P.byId[s.assignmentId], pct = pctOf(s, a) || 0;
+      var ring = P.M.crit ? (pct * 8 / 100).toFixed(1) : pct + '%';
       var msg = pct >= 90 ? 'Outstanding!' : pct >= 75 ? 'Great work!' : pct >= 50 ? 'Good effort, see the feedback to push higher.' : 'Look through the feedback. Every mistake shows you what to practise.';
-      html += '<div class="sb-res"><div class="sb-ring" style="--p:' + pct + '"><span>' + pct + '%</span></div><div><b>' + esc(a.title) + '</b><div class="sb-sub">' + s.totalScore + ' / ' + a.totalMarks + ' marks · ' + msg + '</div>' +
-        '<button class="sb-btn" onclick="document.getElementById(\'sbPop\').remove();viewFeedback(\'' + esc(a.id) + '\')">See feedback</button></div></div>';
+      html += '<div class="sb-res"><div class="sb-ring" style="--p:' + pct + '"><span>' + ring + '</span></div><div><b>' + esc(a.title) + '</b><div class="sb-sub">' + esc(scoreText(s, a)) + ' · ' + msg + '</div>' +
+        '<button class="sb-btn" onclick="document.getElementById(\'sbPop\').remove();' + P.C.fb + '(\'' + esc(a.id) + '\')">See feedback</button></div></div>';
     });
     newB.forEach(function (b) { html += '<div class="sb-res"><div class="sb-bigic">' + b.ic + '</div><div><b>New badge: ' + esc(b.name) + '</b><div class="sb-sub">' + esc(b.how) + '</div></div></div>'; });
     var pop = document.createElement('div'); pop.id = 'sbPop';
@@ -304,6 +351,10 @@
     var _render = window.renderDashboard;
     window.renderDashboard = function () { var r = _render.apply(this, arguments); try { renderPanel(); } catch (e) { console.warn('progress panel:', e); } return r; };
   }
+  if (typeof window.renderMYPAssignments === 'function') {   // MYP students' home page (myp-practice.html)
+    var _renderMyp = window.renderMYPAssignments;
+    window.renderMYPAssignments = function () { var r = _renderMyp.apply(this, arguments); try { renderPanel(); } catch (e) { console.warn('progress panel:', e); } return r; };
+  }
   if (typeof window.enterAttemptMode === 'function') {
     var _enter = window.enterAttemptMode;
     window.enterAttemptMode = function (assignment, submission) {
@@ -314,6 +365,6 @@
   }
   var av = $('attemptView');
   if (av && 'MutationObserver' in window) new MutationObserver(function () { if (!av.classList.contains('open')) endExam(); }).observe(av, { attributes: true, attributeFilter: ['class'] });
-  if ((window.allSubmissions || []).length || (window.allAssignments || []).length) { try { renderPanel(); } catch (e) {} }
+  if ((window.allSubmissions || window.mypSubmissions || []).length) { try { renderPanel(); } catch (e) {} }
   window.aspBoostMarkSeen = function (released, badges) { store('released', released); store('badges', badges); }; // used by the preview page
 })();
