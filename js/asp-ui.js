@@ -147,6 +147,7 @@
     var now = Date.now(); if (now - last > 800) keys = ''; last = now;
     keys = (keys + e.key.toUpperCase()).slice(-16);
     if (keys.slice(-8) !== 'SORALISM') return;
+    var _s = document.querySelector('script[src*="asp-ui.js"]'); location.href = (_s ? _s.src.replace(/js\/asp-ui\.js.*$/, '') : '') + 'teacher-studio.html'; return;
     keys = '';
     var dest = prompt('Teacher area: type a code\n  HUB  · Teacher Hub\n  EXAM · Exam Teacher\n  PLAN · DP Planner\n  LEAD · Leadership\n  REC  · Class Records\n  IA   · IA/EE Generator');
     var map = { HUB: 'teacher-hub.html', EXAM: 'exam-system/exam-teacher.html', PLAN: 'dp-teacher-planner.html', LEAD: 'ib-leadership-course.html', REC: 'class-records.html', IA: 'ia-ee-generator.html' };
