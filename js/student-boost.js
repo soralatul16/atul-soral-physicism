@@ -337,6 +337,24 @@
     if (isFs()) { var r = document.exitFullscreen ? document.exitFullscreen() : (document.webkitExitFullscreen && document.webkitExitFullscreen()); if (r && r.catch) r.catch(function () {}); }
   }
 
+  /* ---------------- answered-progress bar (all tasks) ---------------- */
+  var prog = { t: null };
+  function progTick() {
+    var head = document.querySelector('#attemptView .attempt-header'); if (!head) return;
+    if (getComputedStyle(head).position === 'static') head.style.position = 'relative';
+    var bar = $('sbProg'); if (!bar) { bar = document.createElement('div'); bar.id = 'sbProg'; bar.innerHTML = '<i></i>'; head.appendChild(bar); }
+    var txt = $('sbProgTxt');
+    if (!txt) { var left = head.querySelector('.attempt-header-left'); if (left) { txt = document.createElement('div'); txt.id = 'sbProgTxt'; left.appendChild(txt); } }
+    var items = document.querySelectorAll('#attemptView .q-nav-item'), n = items.length, a = 0;
+    for (var i = 0; i < n; i++) if (items[i].classList.contains('answered')) a++;
+    bar.firstChild.style.width = n ? (a / n * 100) + '%' : '0';
+    if (txt) txt.innerHTML = n ? '✍️ <b>' + a + '</b> of ' + n + ' answered' + (a === n ? ' · ready to submit' : '') : '';
+  }
+  function startProgress() { clearInterval(prog.t); progTick(); prog.t = setInterval(progTick, 1200); }
+  function stopProgress() { clearInterval(prog.t); prog.t = null; }
+  document.addEventListener('input', function (e) { if (prog.t && e.target.closest && e.target.closest('#attemptView')) setTimeout(progTick, 50); }, true);
+  document.addEventListener('click', function (e) { if (prog.t && e.target.closest && e.target.closest('#attemptView')) setTimeout(progTick, 50); }, true);
+
   document.addEventListener('keydown', blockKeys, true);
   document.addEventListener('keyup', keyUp, true);
   ['copy', 'cut', 'paste'].forEach(function (t) { document.addEventListener(t, blockClip, true); });
@@ -359,12 +377,13 @@
     var _enter = window.enterAttemptMode;
     window.enterAttemptMode = function (assignment, submission) {
       var r = _enter.apply(this, arguments);
+      try { startProgress(); } catch (e) {}
       try { if (assignment && assignment.type !== 'hw') startExam(assignment, submission); } catch (e) { console.warn('exam mode:', e); }
       return r;
     };
   }
   var av = $('attemptView');
-  if (av && 'MutationObserver' in window) new MutationObserver(function () { if (!av.classList.contains('open')) endExam(); }).observe(av, { attributes: true, attributeFilter: ['class'] });
+  if (av && 'MutationObserver' in window) new MutationObserver(function () { if (!av.classList.contains('open')) { endExam(); stopProgress(); } }).observe(av, { attributes: true, attributeFilter: ['class'] });
   if ((window.allSubmissions || window.mypSubmissions || []).length) { try { renderPanel(); } catch (e) {} }
   window.aspBoostMarkSeen = function (released, badges) { store('released', released); store('badges', badges); }; // used by the preview page
 })();

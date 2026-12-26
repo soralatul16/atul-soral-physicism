@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MYP Test Builder | Atul Soral Physicism</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--ink:#1e2547;--ink2:#3b4266;--muted:#64748b;--faint:#94a3b8;--line:rgba(30,37,71,.09);--glass:rgba(255,255,255,.74);--g-main:linear-gradient(135deg,#8b5cf6,#3b82f6);--g-teal:linear-gradient(135deg,#14b8a6,#3b82f6);--g-warm:linear-gradient(135deg,#f472b6,#fb923c);--r:20px;
+--A:#3b82f6;--Asoft:#dbeafe;--B:#f59e0b;--Bsoft:#fef3c7;--C:#10b981;--Csoft:#d1fae5;--D:#f97316;--Dsoft:#ffedd5}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:"Segoe UI",Roboto,system-ui,-apple-system,sans-serif;color:var(--ink);min-height:100vh;font-size:14.5px;line-height:1.55;
+  background:radial-gradient(60vw 50vh at 0% 0%,rgba(196,181,253,.35),transparent 70%),radial-gradient(50vw 50vh at 100% 0%,rgba(153,246,228,.35),transparent 70%),radial-gradient(60vw 60vh at 50% 100%,rgba(191,219,254,.45),transparent 70%),#f6f7fb;background-attachment:fixed}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.top{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:14px;padding:12px 24px;background:rgba(255,255,255,.78);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border-bottom:1px solid var(--line)}
+.logo{width:38px;height:38px;border-radius:12px;background:var(--g-main);display:grid;place-items:center;color:#fff;font-weight:800;box-shadow:0 8px 18px -8px #7c3aed}
+.top h1{font-size:1.12rem;font-weight:800;letter-spacing:-.2px}
+.top .sub{font-size:.78rem;color:var(--muted)}
+.top .sp{flex:1}
+.tbtn{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font-size:.82rem;font-weight:700;color:var(--ink2);display:inline-flex;align-items:center;gap:6px;transition:.2s;text-decoration:none}
+.tbtn:hover{border-color:#c4b5fd;color:#6d28d9;transform:translateY(-1px)}
+.mode{font-size:.74rem;font-weight:800;border-radius:999px;padding:5px 11px}
+.mode.live{background:#d1fae5;color:#047857}.mode.demo{background:#fef3c7;color:#92400e}
+.app{max-width:1520px;margin:0 auto;padding:20px 22px 60px;display:grid;grid-template-columns:350px minmax(0,1fr) 330px;gap:18px;align-items:start}
+.card{background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.95);border-radius:var(--r);box-shadow:0 18px 40px -28px rgba(30,37,71,.45),inset 0 1px 0 rgba(255,255,255,.8);padding:18px}
+.col-l,.col-r{position:sticky;top:78px;max-height:calc(100vh - 92px);overflow:auto;display:flex;flex-direction:column;gap:14px;padding-bottom:4px;scrollbar-width:thin}
+.step{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.step b{width:26px;height:26px;border-radius:50%;background:var(--g-main);color:#fff;display:grid;place-items:center;font-size:.8rem;flex:none}
+.step h3{font-size:.95rem;font-weight:800}
+.step span{margin-left:auto;font-size:.72rem;color:var(--muted);font-weight:600}
+.pats{display:grid;gap:8px}
+.pat{display:flex;gap:12px;align-items:center;text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:10px 12px;transition:.2s}
+.pat:hover{border-color:#c4b5fd}
+.pat.on{border-color:#8b5cf6;background:linear-gradient(135deg,#f5f3ff,#eff6ff);box-shadow:0 10px 22px -16px #7c3aed}
+.pat i{font-style:normal;width:44px;height:32px;border-radius:10px;background:#f1f2f8;display:grid;place-items:center;font-size:.72rem;font-weight:800;color:var(--muted);flex:none}
+.pat.on i{background:var(--g-main);color:#fff}
+.pat strong{display:block;font-size:.86rem}
+.pat small{color:var(--muted);font-size:.74rem}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:7px 11px;font-size:.8rem;font-weight:700;color:var(--ink2);display:inline-flex;align-items:center;gap:7px;transition:.15s}
+.chip:hover{border-color:#c4b5fd}
+.chip .n{font-size:.68rem;font-weight:800;color:var(--faint);background:#f1f2f8;border-radius:999px;padding:1px 7px}
+.chip.on{background:linear-gradient(135deg,#f5f3ff,#eff6ff);border-color:#8b5cf6;color:#4c1d95}
+.chip.on .n{background:#ede9fe;color:#6d28d9}
+.chip.off{opacity:.45}
+.crit{flex-direction:column;align-items:flex-start;gap:1px;width:calc(50% - 4px);padding:9px 11px}
+.crit .cl{display:flex;align-items:center;gap:7px;width:100%}
+.crit .dot{width:10px;height:10px;border-radius:50%}
+.crit small{font-size:.7rem;color:var(--muted);font-weight:600;line-height:1.3}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:.78rem;font-weight:700;color:var(--ink2)}
+.seg button.on{background:var(--g-main);color:#fff;border-color:transparent;box-shadow:0 8px 16px -10px #7c3aed}
+.hint{font-size:.74rem;color:var(--muted);margin-top:8px;line-height:1.45}
+.row{display:flex;align-items:center;gap:10px;margin-top:10px}
+.row label{font-size:.78rem;font-weight:700;color:var(--ink2);min-width:84px}
+.row output{font-weight:800;color:#6d28d9;min-width:56px;text-align:right}
+input[type=range]{flex:1;accent-color:#7c3aed}
+.tog{display:flex;align-items:center;gap:9px;font-size:.8rem;font-weight:600;color:var(--ink2);margin-top:9px;cursor:pointer}
+.tog input{width:16px;height:16px;accent-color:#7c3aed}
+.gen{width:100%;border:0;border-radius:14px;padding:13px 16px;font-weight:800;font-size:.95rem;color:#fff;background:var(--g-main);box-shadow:0 14px 26px -14px #7c3aed;transition:.2s}
+.gen:hover{transform:translateY(-1px);filter:brightness(1.05)}
+.gen.alt{background:#fff;color:#6d28d9;border:1.5px solid #ddd6fe;box-shadow:none;margin-top:8px;font-size:.85rem;padding:10px}
+/* paper */
+.paper-head{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.paper-head input{flex:1;min-width:240px;border:0;background:transparent;font-size:1.25rem;font-weight:800;letter-spacing:-.3px;color:var(--ink);outline:none;border-bottom:2px dashed transparent;padding:2px 0}
+.paper-head input:focus{border-bottom-color:#c4b5fd}
+.sum{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.pill{font-size:.74rem;font-weight:800;border-radius:999px;padding:4px 11px;background:#f1f2f8;color:var(--ink2);display:inline-flex;align-items:center;gap:5px}
+.pill.v{background:#ede9fe;color:#6d28d9}.pill.t{background:#ccfbf1;color:#0f766e}
+.cA{background:var(--Asoft);color:#1d4ed8}.cB{background:var(--Bsoft);color:#92400e}.cC{background:var(--Csoft);color:#047857}.cD{background:var(--Dsoft);color:#c2410c}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+.qlist{display:flex;flex-direction:column;gap:14px;margin-top:14px}
+.qc{background:#fff;border-radius:22px;border:1px solid rgba(30,37,71,.07);box-shadow:0 16px 34px -28px rgba(30,37,71,.55);padding:20px 22px 18px 26px;position:relative;transition:.25s}
+.qc:hover{box-shadow:0 20px 40px -26px rgba(30,37,71,.5)}
+.qc.flash{animation:flash 1.1s ease}
+@keyframes flash{0%{box-shadow:0 0 0 4px rgba(139,92,246,.45)}100%{box-shadow:0 16px 34px -28px rgba(30,37,71,.55)}}
+.qc .bar{position:absolute;left:0;top:18px;bottom:18px;width:5px;border-radius:0 6px 6px 0}
+.qh{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid #eef0f6}
+.qn{width:30px;height:30px;border-radius:50%;background:var(--g-main);color:#fff;display:grid;place-items:center;font-weight:800;font-size:.85rem;flex:none}
+.qh .sp{flex:1}
+.ic{width:32px;height:32px;border-radius:10px;border:1px solid var(--line);background:#fff;display:grid;place-items:center;font-size:.85rem;transition:.15s}
+.ic:hover{border-color:#c4b5fd;background:#f5f3ff}
+.ic.swap{width:auto;padding:0 10px;font-size:.74rem;font-weight:800;color:#6d28d9;gap:4px;display:inline-flex;align-items:center}
+.stem{font-size:.96rem;line-height:1.72;color:#252c4a}
+.stem svg{background:#fafbff;border:1px solid #eef0f6;border-radius:14px;padding:6px}
+.part{display:flex;gap:12px;align-items:flex-start;margin-top:12px;padding-top:12px;border-top:1px dashed #e6e8f2;font-size:.93rem;line-height:1.65}
+.part .tx{flex:1}
+.part .mk{flex:none;font-size:.72rem;font-weight:800;background:#f3f0ff;color:#6d28d9;border-radius:999px;padding:2px 9px;margin-top:3px}
+.meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.meta span{font-size:.68rem;font-weight:700;border-radius:8px;padding:2px 7px;background:#f6f7fb;color:var(--muted)}
+.meta .bd{background:#fdf4ff;color:#a21caf}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.opt{border:1.5px solid #e6e8f2;border-radius:12px;padding:8px 12px;font-size:.88rem;display:flex;gap:9px;align-items:center}
+.opt b{width:24px;height:24px;border-radius:50%;background:#f1f2f8;display:grid;place-items:center;font-size:.75rem;flex:none}
+.opt.ok{border-color:#86efac;background:#f0fdf4}.opt.ok b{background:#16a34a;color:#fff}
+.img-note{margin-top:8px;font-size:.74rem;color:#6d28d9;font-weight:700;display:flex;align-items:center;gap:6px}
+.img-thumb{max-width:340px;margin-top:6px;opacity:.9}
+.ms{margin-top:8px;background:linear-gradient(135deg,#f0fdf4,#ecfeff);border:1px solid #bbf7d0;border-radius:12px;padding:9px 12px;font-size:.82rem;color:#14532d;line-height:1.55}
+.ms b{color:#047857}
+.empty{text-align:center;padding:56px 20px;color:var(--muted)}
+.empty .big{font-size:2.6rem;margin-bottom:8px}
+.empty h3{color:var(--ink);font-size:1.1rem;margin-bottom:6px}
+.note{border-radius:14px;padding:10px 12px;font-size:.8rem;line-height:1.5;margin-top:10px;display:flex;gap:8px}
+.note.warn{background:#fff7ed;color:#9a3412;border:1px solid #fed7aa}
+.note.ok{background:#f0fdf4;color:#166534;border:1px solid #bbf7d0}
+.note.info{background:#eff6ff;color:#1e40af;border:1px solid #bfdbfe}
+/* coverage */
+.cov h4{font-size:.72rem;text-transform:uppercase;letter-spacing:1px;color:var(--faint);font-weight:800;margin:14px 0 8px}
+.cov h4:first-child{margin-top:0}
+.crow{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;margin-bottom:8px}
+.cbadge{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;font-weight:800;color:#fff;font-size:.82rem}
+.ladder{display:flex;gap:4px}
+.ladder span{flex:1;height:22px;border-radius:7px;background:#f1f2f8;color:var(--faint);font-size:.64rem;font-weight:800;display:grid;place-items:center}
+.ladder span.y{color:#fff}
+.cm{font-size:.78rem;font-weight:800;color:var(--ink2);white-space:nowrap}
+.hbar{height:10px;border-radius:999px;background:#f1f2f8;overflow:hidden;display:flex}
+.hbar i{display:block;height:100%}
+.trow{display:flex;align-items:center;gap:8px;font-size:.78rem;margin-bottom:6px}
+.trow span:first-child{width:118px;font-weight:600;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trow .hbar{flex:1}
+.trow b{width:34px;text-align:right;font-size:.74rem}
+.legend{display:flex;gap:10px;font-size:.7rem;color:var(--muted);margin-top:6px;flex-wrap:wrap}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+/* publish */
+.fld{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.fld label{font-size:.7rem;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:var(--faint)}
+.fld input,.fld select{border:1.5px solid var(--line);background:#fff;border-radius:11px;padding:8px 11px;font-size:.85rem;outline:none}
+.fld input:focus,.fld select:focus{border-color:#a78bfa}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stu{max-height:220px;overflow:auto;border:1.5px solid var(--line);border-radius:12px;background:#fff}
+.stu label{display:flex;align-items:center;gap:9px;padding:7px 10px;border-bottom:1px solid #f1f2f8;font-size:.82rem;cursor:pointer}
+.stu label:hover{background:#faf5ff}
+.stu input{accent-color:#7c3aed;width:15px;height:15px}
+.stu small{color:var(--faint);margin-left:auto;font-size:.7rem}
+.stu-top{display:flex;gap:6px;margin-bottom:6px}
+.stu-top input{flex:1;border:1.5px solid var(--line);border-radius:10px;padding:6px 10px;font-size:.8rem;outline:none}
+.stu-top button{border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:5px 10px;font-size:.74rem;font-weight:800;color:#6d28d9}
+.pub{width:100%;border:0;border-radius:14px;padding:13px;font-weight:800;color:#fff;background:var(--g-teal);box-shadow:0 14px 26px -14px #0d9488;font-size:.92rem;margin-top:4px}
+.pub:disabled{opacity:.55;cursor:not-allowed}
+.sec{width:100%;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:9px;font-weight:700;font-size:.8rem;color:var(--ink2);margin-top:8px}
+.sec:hover{border-color:#c4b5fd;color:#6d28d9}
+/* drawer & overlays */
+.ov{position:fixed;inset:0;z-index:100;background:rgba(30,37,71,.32);backdrop-filter:blur(6px);display:none;align-items:stretch;justify-content:flex-end}
+.ov.open{display:flex}
+.drawer{width:min(860px,100%);background:#f8f9fc;height:100%;display:flex;flex-direction:column;box-shadow:-20px 0 60px -20px rgba(30,37,71,.4);animation:slide .25s ease}
+@keyframes slide{from{transform:translateX(40px);opacity:0}to{transform:none;opacity:1}}
+.dh{padding:16px 20px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.dh h3{font-size:1.05rem;font-weight:800}
+.dfil{padding:12px 20px;display:flex;gap:8px;flex-wrap:wrap;background:#fff;border-bottom:1px solid var(--line)}
+.dfil select,.dfil input{border:1.5px solid var(--line);border-radius:10px;padding:6px 10px;font-size:.8rem;background:#fff}
+.dfil input{flex:1;min-width:180px}
+.dlist{flex:1;overflow:auto;padding:16px 20px;display:flex;flex-direction:column;gap:12px}
+.x{margin-left:auto;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:1rem}
+.addb{border:0;border-radius:999px;padding:6px 12px;font-size:.74rem;font-weight:800;background:var(--g-main);color:#fff}
+.addb.in{background:#d1fae5;color:#047857}
+#printOv{position:fixed;inset:0;z-index:120;background:rgba(30,37,71,.4);display:none;overflow:auto;padding:30px 16px}
+#printOv.open{display:block}
+.pv-bar{max-width:820px;margin:0 auto 12px;display:flex;gap:8px;justify-content:flex-end}
+.pv-bar button{border:0;border-radius:999px;padding:9px 16px;font-weight:800;background:#fff;color:var(--ink)}
+.pv-bar button.p{background:var(--g-main);color:#fff}
+#printArea{max-width:820px;margin:0 auto;background:#fff;border-radius:14px;padding:44px 50px;box-shadow:0 30px 60px -30px rgba(0,0,0,.4);font-family:Georgia,"Times New Roman",serif;color:#111;line-height:1.6}
+#printArea h1{font-size:1.45rem;text-align:center;margin-bottom:2px}
+#printArea .ph-sub{text-align:center;color:#555;font-size:.92rem;margin-bottom:18px}
+#printArea .cand{display:grid;grid-template-columns:1fr 1fr;gap:10px 24px;border:1px solid #999;border-radius:6px;padding:12px 16px;margin-bottom:16px;font-size:.92rem}
+#printArea .cand div{border-bottom:1px dotted #777;padding-bottom:4px}
+#printArea .instr{font-size:.88rem;background:#f5f5f5;border-radius:6px;padding:10px 14px;margin-bottom:22px}
+#printArea .pq{margin:22px 0;page-break-inside:avoid}
+#printArea .pq-h{display:flex;justify-content:space-between;font-weight:bold;border-bottom:1px solid #ccc;padding-bottom:3px;margin-bottom:8px;font-family:"Segoe UI",Arial,sans-serif;font-size:.85rem}
+#printArea .pp{display:flex;gap:14px;margin-top:10px}
+#printArea .pp .tx{flex:1}
+#printArea .pp .mk{font-weight:bold;white-space:nowrap}
+#printArea .lines div{border-bottom:1px solid #bbb;height:28px}
+#printArea .mcq{list-style:none;margin:6px 0 0 4px}
+#printArea .mcq li{margin:3px 0}
+#printArea svg{max-width:100% !important}
+#printArea .msb{background:#f0fdf4;border-left:4px solid #16a34a;padding:8px 12px;margin-top:6px;font-family:"Segoe UI",Arial,sans-serif;font-size:.85rem}
+#printArea table.lv{border-collapse:collapse;margin:8px 0 18px;font-family:"Segoe UI",Arial,sans-serif;font-size:.85rem}
+#printArea table.lv td,#printArea table.lv th{border:1px solid #bbb;padding:5px 10px;text-align:center}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(30px);opacity:0;z-index:200;background:#1e2547;color:#fff;border-radius:14px;padding:11px 18px;font-weight:700;font-size:.86rem;transition:.3s;box-shadow:0 18px 40px -16px rgba(0,0,0,.5);max-width:90vw}
+#toast.show{opacity:1;transform:translateX(-50%)}
+@media (max-width:1250px){.app{grid-template-columns:330px minmax(0,1fr)}.col-r{grid-column:1 / -1;position:static;max-height:none;display:grid;grid-template-columns:1fr 1fr}}
+@media (max-width:860px){.app{grid-template-columns:1fr;padding:14px}.col-l{position:static;max-height:none}.col-r{grid-template-columns:1fr}.opts{grid-template-columns:1fr}.top{flex-wrap:wrap}}
+@media print{
+  body{background:#fff}
+  body > *:not(#printOv){display:none !important}
+  #printOv{position:static;display:block !important;background:#fff;padding:0}
+  .pv-bar{display:none}
+  #printArea{box-shadow:none;border-radius:0;padding:0;max-width:none}
+}
+</style>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script src="exam-system/firebase-config.js?v=2"></script>
+<script src="teacher-guard.js"></script>
+<script src="js/asp-papers.js" data-teacher></script>
+<script src="js/myp-bank.js"></script>
+</head>
+<body>
+
+<header class="top">
+  <div class="logo">M</div>
+  <div><h1>MYP Test Builder</h1><div class="sub" id="bankStats">Loading question bank…</div></div>
+  <span class="mode demo" id="modeChip">Preview mode</span>
+  <div class="sp"></div>
+  <button class="tbtn" onclick="openBrowse()">📚 Browse the bank</button>
+  <a class="tbtn" href="dp-teacher-assignments.html" target="_top">✅ Grade MYP work</a>
+  <a class="tbtn" href="teacher-studio.html" target="_top">← Teacher Studio</a>
+</header>
+
+<main class="app">
+  <!-- LEFT: build -->
+  <aside class="col-l">
+    <section class="card">
+      <div class="step"><b>1</b><h3>Test pattern</h3></div>
+      <div class="pats" id="pats"></div>
+    </section>
+    <section class="card">
+      <div class="step"><b>2</b><h3>Criteria</h3><span id="critMode">pick several</span></div>
+      <div class="chips" id="crits"></div>
+    </section>
+    <section class="card">
+      <div class="step"><b>3</b><h3>Topics</h3><span id="topMode">pick several</span></div>
+      <div class="chips" id="topics"></div>
+    </section>
+    <section class="card">
+      <div class="step"><b>4</b><h3>Difficulty</h3></div>
+      <div class="seg" id="diffSeg"></div>
+      <div id="customMix" style="display:none">
+        <div class="row"><label>Easy</label><input type="range" min="0" max="100" step="5" id="mixE"><output id="mixEo"></output></div>
+        <div class="row"><label>Medium</label><input type="range" min="0" max="100" step="5" id="mixM"><output id="mixMo"></output></div>
+        <div class="row"><label>Hard</label><input type="range" min="0" max="100" step="5" id="mixH"><output id="mixHo"></output></div>
+      </div>
+      <div class="hint" id="diffHint"></div>
+    </section>
+    <section class="card">
+      <div class="step"><b>5</b><h3>Length &amp; options</h3></div>
+      <div class="row"><label>Target</label><input type="range" min="10" max="120" step="5" id="marks"><output id="marksO"></output></div>
+      <div class="row"><label>Year</label><div class="seg" id="gradeSeg"></div></div>
+      <label class="tog"><input type="checkbox" id="mcq"> Include multiple-choice questions (Criterion A)</label>
+      <label class="tog"><input type="checkbox" id="diag"> Prefer questions with diagrams and graphs</label>
+      <div style="margin-top:14px"><button class="gen" onclick="generate(false)">✨ Generate test</button><button class="gen alt" onclick="generate(true)">🔀 Make a different version</button></div>
+    </section>
+  </aside>
+
+  <!-- CENTRE: paper -->
+  <section>
+    <div class="card">
+      <div class="paper-head">
+        <input id="title" placeholder="Test title">
+        <div class="tools">
+          <button class="tbtn" id="msBtn" onclick="toggleMS()">🔑 Show mark scheme</button>
+          <button class="tbtn" onclick="ladderSort()">🪜 Order as a ladder</button>
+          <button class="tbtn" onclick="printView(false)">🖨 Paper</button>
+          <button class="tbtn" onclick="printView(true)">🖨 Mark scheme</button>
+        </div>
+      </div>
+      <div class="sum" id="sum"></div>
+      <div id="genNote"></div>
+    </div>
+    <div class="qlist" id="qlist"></div>
+  </section>
+
+  <!-- RIGHT: coverage + publish -->
+  <aside class="col-r">
+    <section class="card cov" id="cov"></section>
+    <section class="card">
+      <div class="step"><b>🚀</b><h3>Push to students</h3></div>
+      <div class="two">
+        <div class="fld"><label>Type</label><select id="pType"><option value="formative">Formative test</option><option value="summative">Summative test</option><option value="hw">Homework (no exam mode)</option></select></div>
+        <div class="fld"><label>Time (min)</label><input type="number" id="pTime" min="5" step="5"></div>
+      </div>
+      <div class="fld"><label>Due</label><input type="datetime-local" id="pDue"></div>
+      <div class="fld"><label>Students</label>
+        <div class="stu-top"><input id="stuQ" placeholder="Search MYP students…" oninput="renderStudents()"><button onclick="selAll(true)">All</button><button onclick="selAll(false)">None</button></div>
+        <div class="stu" id="stuList"></div>
+      </div>
+      <label class="tog" style="margin:0 0 10px"><input type="checkbox" id="pRetest"> Allow a retest</label>
+      <button class="pub" id="pubBtn" onclick="publish()">🚀 Publish test</button>
+      <button class="sec" onclick="saveToBank(false)">💾 Save these questions to the MYP Question Bank only</button>
+      <div id="pubNote"></div>
+    </section>
+  </aside>
+</main>
+
+<!-- browse drawer -->
+<div class="ov" id="browseOv" onclick="if(event.target===this)closeBrowse()">
+  <div class="drawer">
+    <div class="dh"><h3>📚 MYP question bank</h3><span class="pill v" id="bCount"></span><button class="tbtn" onclick="saveToBank(true)" id="allBankBtn">💾 Add all sets to the MYP Question Bank</button><button class="x" onclick="closeBrowse()">✕</button></div>
+    <div class="dfil">
+      <select id="bCrit" onchange="renderBrowse()"><option value="">All criteria</option><option>A</option><option>B</option><option>C</option><option>D</option></select>
+      <select id="bTopic" onchange="renderBrowse()"></select>
+      <select id="bDiff" onchange="renderBrowse()"><option value="">All difficulties</option><option>Easy</option><option>Medium</option><option>Hard</option></select>
+      <select id="bType" onchange="renderBrowse()"><option value="">All types</option><option>MCQ</option><option>Structured</option><option>Extended</option></select>
+      <input id="bQ" placeholder="Search question text…" oninput="renderBrowse()">
+    </div>
+    <div class="dlist" id="bList"></div>
+  </div>
+</div>
+
+<div id="printOv"><div class="pv-bar"><button onclick="closePrint()">Close</button><button class="p" onclick="window.print()">🖨 Print / save as PDF</button></div><div id="printArea"></div></div>
+<div id="toast"></div>
+
+<script>
+(function () {
+'use strict';
+var B = window.MYP_BANK;
+var $ = function (id) { return document.getElementById(id); };
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function toast(m) { var t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove('show'); }, 3200); }
+if (!B) { document.body.innerHTML = '<div style="padding:60px;text-align:center;font-family:Segoe UI">The question bank file (js/myp-bank.js) did not load.</div>'; return; }
+
+var CR = B.criteria, TOP = B.topics, TN = {}; TOP.forEach(function (t) { TN[t.id] = t; });
+var BY = {}; B.groups.forEach(function (g) { BY[g.id] = g; });
+var DR = { Easy: 0, Medium: 1, Hard: 2 };
+var PATTERNS = [
+  { id: 'ss', ic: '1 × 1', t: 'One criterion · one topic', d: 'e.g. Criterion A on Forces', cm: false, tm: false },
+  { id: 'sm', ic: '1 × N', t: 'One criterion · several topics', d: 'e.g. Criterion C across a unit', cm: false, tm: true },
+  { id: 'ms', ic: 'N × 1', t: 'Several criteria · one topic', d: 'e.g. A + B + C on Electricity', cm: true, tm: false },
+  { id: 'mm', ic: 'N × N', t: 'Several criteria · several topics', d: 'e.g. A + C on Forces and Energy', cm: true, tm: true },
+  { id: 'full', ic: 'ALL', t: 'Full mixed paper', d: 'A–D across every topic, like an end-of-year exam', cm: true, tm: true, all: true }
+];
+var PROFILES = {
+  ladder: { n: 'Level ladder', Easy: 30, Medium: 40, Hard: 30, top: true, h: 'Recommended. Each criterion climbs from 1–2 tasks to a 7–8 task, so every student can start and the strongest can reach level 8.' },
+  foundation: { n: 'Foundation', Easy: 60, Medium: 40, Hard: 0, top: false, h: 'Mostly 1–4 band tasks. Good for a first check after teaching. Students cannot reach 7–8 on this test.' },
+  standard: { n: 'Standard', Easy: 35, Medium: 45, Hard: 20, top: true, h: 'A typical unit test with one top-band task per criterion.' },
+  challenge: { n: 'Challenge', Easy: 15, Medium: 35, Hard: 50, top: true, h: 'Mostly 5–8 band tasks in unfamiliar contexts. Best for strong groups or exam preparation.' },
+  custom: { n: 'Custom mix', h: 'Set your own share of marks for each difficulty.' }
+};
+var S = { pattern: 'mm', crits: ['A', 'C'], topics: ['frc', 'nrg'], diff: 'ladder', mix: { Easy: 30, Medium: 40, Hard: 30 }, marks: 40, grade: 'all', mcq: true, diag: false, seed: 7, paper: [], showMS: false, title: '', titleEdited: false };
+var LIVE = false, STUDENTS = [], CHOSEN = {};
+
+function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function shuffle(arr, rng) { var a = arr.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rng() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function gradeOK(g) { return S.grade === 'all' || g.grade === +S.grade; }
+function inScope(g) { return S.crits.indexOf(g.criterion) > -1 && S.topics.indexOf(g.topic) > -1 && gradeOK(g) && (S.mcq || g.type !== 'MCQ'); }
+function pat() { return PATTERNS.filter(function (p) { return p.id === S.pattern; })[0]; }
+function paperGroups() { return S.paper.map(function (id) { return BY[id]; }).filter(Boolean); }
+function totalMarks(gs) { return gs.reduce(function (s, g) { return s + g.marks; }, 0); }
+
+/* ---------------- left panel ---------------- */
+function renderPatterns() {
+  $('pats').innerHTML = PATTERNS.map(function (p) { return '<button class="pat' + (p.id === S.pattern ? ' on' : '') + '" onclick="setPattern(\'' + p.id + '\')"><i>' + p.ic + '</i><div><strong>' + p.t + '</strong><small>' + p.d + '</small></div></button>'; }).join('');
+}
+window.setPattern = function (id) {
+  S.pattern = id; var p = pat();
+  if (p.all) { S.crits = ['A', 'B', 'C', 'D']; S.topics = TOP.map(function (t) { return t.id; }); }
+  if (!p.cm && S.crits.length > 1) S.crits = [S.crits[0]];
+  if (!p.tm && S.topics.length > 1) S.topics = [S.topics[0]];
+  if (p.cm && !p.all && S.crits.length < 2) S.crits = S.crits[0] === 'A' ? ['A', 'C'] : ['A', S.crits[0]];
+  if (p.tm && !p.all && S.topics.length < 2) S.topics = [S.topics[0], TOP.filter(function (t) { return t.id !== S.topics[0]; })[0].id];
+  if (!S.titleEdited) S.title = '';
+  renderLeft(); generate(false);
+};
+function countSets(crit, topic) { return B.groups.filter(function (g) { return (!crit || g.criterion === crit) && (!topic || g.topic === topic) && gradeOK(g) && (S.mcq || g.type !== 'MCQ'); }).length; }
+function renderLeft() {
+  renderPatterns(); var p = pat();
+  $('critMode').textContent = p.cm ? 'pick two or more' : 'pick one';
+  $('topMode').textContent = p.tm ? 'pick two or more' : 'pick one';
+  $('crits').innerHTML = ['A', 'B', 'C', 'D'].map(function (c) {
+    var n = S.topics.reduce(function (s, t) { return s + countSets(c, t); }, 0), on = S.crits.indexOf(c) > -1;
+    return '<button class="chip crit' + (on ? ' on' : '') + (n ? '' : ' off') + '" onclick="pickCrit(\'' + c + '\')"><span class="cl"><span class="dot" style="background:' + CR[c].c + '"></span>Criterion ' + c + '<span class="n" style="margin-left:auto">' + n + '</span></span><small>' + CR[c].name + '</small></button>';
+  }).join('');
+  $('topics').innerHTML = TOP.map(function (t) {
+    var n = S.crits.reduce(function (s, c) { return s + countSets(c, t.id); }, 0), on = S.topics.indexOf(t.id) > -1;
+    return '<button class="chip' + (on ? ' on' : '') + (n ? '' : ' off') + '" onclick="pickTopic(\'' + t.id + '\')">' + t.ic + ' ' + t.name + ' <span class="n">' + n + '</span></button>';
+  }).join('');
+  $('diffSeg').innerHTML = Object.keys(PROFILES).map(function (k) { return '<button class="' + (S.diff === k ? 'on' : '') + '" onclick="setDiff(\'' + k + '\')">' + PROFILES[k].n + '</button>'; }).join('');
+  $('diffHint').textContent = PROFILES[S.diff].h;
+  $('customMix').style.display = S.diff === 'custom' ? 'block' : 'none';
+  ['E', 'M', 'H'].forEach(function (k) { var key = { E: 'Easy', M: 'Medium', H: 'Hard' }[k]; $('mix' + k).value = S.mix[key]; $('mix' + k + 'o').textContent = S.mix[key] + '%'; });
+  $('marks').value = S.marks; $('marksO').textContent = S.marks + ' marks';
+  $('gradeSeg').innerHTML = [['all', 'MYP 4 + 5'], ['9', 'MYP 4'], ['10', 'MYP 5']].map(function (g) { return '<button class="' + (S.grade === g[0] ? 'on' : '') + '" onclick="setGrade(\'' + g[0] + '\')">' + g[1] + '</button>'; }).join('');
+  $('mcq').checked = S.mcq; $('diag').checked = S.diag;
+}
+window.pickCrit = function (c) {
+  var p = pat(), i = S.crits.indexOf(c);
+  if (!p.cm) S.crits = [c];
+  else if (i > -1) { if (S.crits.length > 1) S.crits.splice(i, 1); else return toast('Keep at least one criterion'); }
+  else S.crits.push(c);
+  S.crits.sort(); if (p.all && S.crits.length < 4) S.pattern = 'mm';
+  renderLeft(); generate(false);
+};
+window.pickTopic = function (t) {
+  var p = pat(), i = S.topics.indexOf(t);
+  if (!p.tm) S.topics = [t];
+  else if (i > -1) { if (S.topics.length > 1) S.topics.splice(i, 1); else return toast('Keep at least one topic'); }
+  else S.topics.push(t);
+  if (p.all && S.topics.length < TOP.length) S.pattern = 'mm';
+  renderLeft(); generate(false);
+};
+window.setDiff = function (k) { S.diff = k; renderLeft(); generate(false); };
+window.setGrade = function (g) { S.grade = g; renderLeft(); generate(false); };
+$('marks').oninput = function () { S.marks = +this.value; $('marksO').textContent = S.marks + ' marks'; };
+$('marks').onchange = function () { generate(false); };
+['E', 'M', 'H'].forEach(function (k) { $('mix' + k).oninput = function () { S.mix[{ E: 'Easy', M: 'Medium', H: 'Hard' }[k]] = +this.value; $('mix' + k + 'o').textContent = this.value + '%'; }; $('mix' + k).onchange = function () { generate(false); }; });
+$('mcq').onchange = function () { S.mcq = this.checked; renderLeft(); generate(false); };
+$('diag').onchange = function () { S.diag = this.checked; generate(false); };
+
+/* ---------------- generator ---------------- */
+function profile() { if (S.diff === 'custom') return { Easy: S.mix.Easy, Medium: S.mix.Medium, Hard: S.mix.Hard, top: S.mix.Hard > 0 }; return PROFILES[S.diff]; }
+function order(a, b) { return a.criterion.localeCompare(b.criterion) || ((a.type === 'MCQ' ? 0 : 1) - (b.type === 'MCQ' ? 0 : 1)) || (DR[a.difficulty] - DR[b.difficulty]) || (a.maxLevel - b.maxLevel) || (a.marks - b.marks); }
+window.generate = function (newVersion) {
+  if (newVersion) S.seed = Math.floor(Math.random() * 1e9);
+  var rng = mulberry(S.seed), pool = B.groups.filter(inScope), prof = profile(), tot = (prof.Easy + prof.Medium + prof.Hard) || 1;
+  var crits = S.crits.filter(function (c) { return pool.some(function (g) { return g.criterion === c; }); });
+  var per = S.marks / Math.max(1, crits.length), out = [], notes = [];
+  crits.forEach(function (c) {
+    var cand = shuffle(pool.filter(function (g) { return g.criterion === c; }), rng);
+    if (S.diag) cand.sort(function (a, b) { return (b.hasImage ? 1 : 0) - (a.hasImage ? 1 : 0); });
+    var sel = [], sum = 0, got = { Easy: 0, Medium: 0, Hard: 0 }, usedT = {};
+    function take(g) { sel.push(g); sum += g.marks; got[g.difficulty] += g.marks; usedT[g.topic] = (usedT[g.topic] || 0) + 1; cand.splice(cand.indexOf(g), 1); }
+    if (prof.top) { var tops = cand.filter(function (g) { return g.maxLevel === 8; }).sort(function (a, b) { return (a.marks <= per * 0.65 ? 0 : 1) - (b.marks <= per * 0.65 ? 0 : 1); }); if (tops.length) take(tops[0]); }
+    if (prof.Easy > 0) { var ez = cand.filter(function (g) { return g.difficulty === 'Easy' && g.minLevel === 1; }).sort(function (a, b) { return Math.abs(a.marks - per * 0.3) - Math.abs(b.marks - per * 0.3); }); if (ez.length && sum + ez[0].marks <= per * 1.3) take(ez[0]); }
+    var guard = 0;
+    while (sum < per - 0.5 && cand.length && guard++ < 300) {
+      var best = null, bs = -1e9, left = per - sum;
+      cand.forEach(function (g) {
+        var share = prof[g.difficulty] / tot, def = (per * share - got[g.difficulty]) / Math.max(1, per);
+        var over = Math.max(0, g.marks - left - per * 0.12) / Math.max(1, per);
+        var sc = def * 10 - over * 14 - (usedT[g.topic] || 0) * 1.6 + rng() * 1.2 + (S.diag && g.hasImage ? 1.5 : 0);
+        if (share === 0) sc -= 100;
+        if (sc > bs) { bs = sc; best = g; }
+      });
+      if (!best) break;
+      if (prof[best.difficulty] === 0 && sum >= per * 0.5) break;
+      if (sum + best.marks > per * 1.3 && sum >= per * 0.7) break;
+      take(best);
+    }
+    out = out.concat(sel);
+  });
+  S.paper = out.sort(order).map(function (g) { return g.id; });
+  S.lastPool = pool.length;
+  var got = totalMarks(out);
+  S.genNote = !out.length ? 'none' : (got < S.marks * 0.85 ? 'short' : '');
+  renderAll();
+};
+window.ladderSort = function () { S.paper = paperGroups().sort(order).map(function (g) { return g.id; }); renderAll(); toast('Ordered by criterion, then from the easiest band to the hardest'); };
+
+/* ---------------- paper ---------------- */
+function autoTitle() {
+  var gs = paperGroups(), tps = {}, cs = {};
+  gs.forEach(function (g) { tps[g.topic] = 1; cs[g.criterion] = 1; });
+  var tl = Object.keys(tps), cl = Object.keys(cs).sort();
+  var tpart = tl.length === 0 ? 'Physics' : tl.length <= 2 ? tl.map(function (t) { return TN[t].name; }).join(' & ') : (tl.length >= TOP.length - 1 ? 'Mixed topics' : tl.length + ' topics');
+  var yr = S.grade === 'all' ? 'MYP' : (S.grade === '9' ? 'MYP 4' : 'MYP 5');
+  return yr + ' Physics · ' + tpart + ' · Criteri' + (cl.length > 1 ? 'a ' + cl.join(' + ') : 'on ' + (cl[0] || ''));
+}
+function chipC(c) { return '<span class="pill c' + c + '">Crit ' + c + '</span>'; }
+function partHtml(g, p, i, opts) {
+  var many = g.parts.length > 1, lab = many ? '<b>(' + 'abcdefghij'[i] + ')</b> ' : '';
+  var h = '<div class="part"><div class="tx">' + lab + p.t +
+    '<div class="meta"><span>' + p.s + '</span><span class="bd">band ' + p.b.replace('-', '–') + '</span></div>';
+  if (p.o) h += '<div class="opts">' + p.o.map(function (o, k) { return '<div class="opt' + (S.showMS && k === p.c ? ' ok' : '') + '"><b>' + 'ABCD'[k] + '</b>' + esc(o) + '</div>'; }).join('') + '</div>';
+  if (p.img) h += '<div class="img-note">✏️ Students get a grid / drawing area for this part</div>' + (opts && opts.thumb ? '<div class="img-thumb">' + p.img + '</div>' : '');
+  if (S.showMS || (opts && opts.ms)) h += '<div class="ms"><b>Mark scheme · </b>' + esc(p.ms) + '</div>';
+  return h + '</div><span class="mk">' + p.m + '</span></div>';
+}
+function qCard(g, n, mode) {
+  var c = CR[g.criterion], t = TN[g.topic];
+  var actions = mode === 'paper'
+    ? '<button class="ic" title="Move up" onclick="mv(\'' + g.id + '\',-1)">↑</button><button class="ic" title="Move down" onclick="mv(\'' + g.id + '\',1)">↓</button><button class="ic swap" title="Swap for a similar set" onclick="swapQ(\'' + g.id + '\')">🔁 Swap</button><button class="ic" title="Remove" onclick="rmQ(\'' + g.id + '\')">✕</button>'
+    : '<button class="addb' + (S.paper.indexOf(g.id) > -1 ? ' in' : '') + '" onclick="addQ(\'' + g.id + '\')">' + (S.paper.indexOf(g.id) > -1 ? '✓ In the test' : '+ Add to test') + '</button>';
+  return '<article class="qc" id="qc-' + g.id + '"><span class="bar" style="background:' + c.c + '"></span><div class="qh">' + (n ? '<span class="qn">' + n + '</span>' : '') +
+    chipC(g.criterion) + '<span class="pill">' + t.ic + ' ' + t.name + '</span><span class="pill">' + g.difficulty + '</span><span class="pill">' + g.type + '</span><span class="pill v">' + g.marks + ' marks</span><span class="pill t">up to ' + (g.maxLevel - 1) + '–' + g.maxLevel + '</span><span class="sp"></span>' + actions + '</div>' +
+    (g.stem ? '<div class="stem">' + g.stem + '</div>' : '') + g.parts.map(function (p, i) { return partHtml(g, p, i, { thumb: mode !== 'paper' ? false : false }); }).join('') + '</article>';
+}
+function renderPaper() {
+  var gs = paperGroups(), tm = totalMarks(gs);
+  if (!S.titleEdited) S.title = autoTitle();
+  $('title').value = S.title;
+  var mins = Math.max(10, Math.ceil(tm * 1.1 / 5) * 5);
+  if (!$('pTime').dataset.edited) $('pTime').value = mins;
+  var cs = {}; gs.forEach(function (g) { cs[g.criterion] = (cs[g.criterion] || 0) + g.marks; });
+  $('sum').innerHTML = '<span class="pill v">📝 ' + gs.length + ' question set' + (gs.length === 1 ? '' : 's') + '</span><span class="pill v">' + tm + ' marks</span><span class="pill t">⏱ about ' + mins + ' min</span>' +
+    Object.keys(cs).sort().map(function (c) { return '<span class="pill c' + c + '">' + c + ': ' + cs[c] + ' marks</span>'; }).join('') +
+    '<span class="pill">🖼 ' + gs.filter(function (g) { return g.hasImage; }).length + ' with diagrams</span>';
+  var n = '';
+  if (S.genNote === 'none') n = '<div class="note warn">⚠️ No question sets match this choice. Add a topic or criterion, or switch the year to “MYP 4 + 5”.</div>';
+  else if (S.genNote === 'short') n = '<div class="note info">ℹ️ The bank has ' + tm + ' marks of matching questions, which is less than your target of ' + S.marks + '. Add a topic or criterion for a longer test.</div>';
+  $('genNote').innerHTML = n;
+  $('qlist').innerHTML = gs.length ? gs.map(function (g, i) { return qCard(g, i + 1, 'paper'); }).join('') :
+    '<div class="card empty"><div class="big">🧪</div><h3>No questions yet</h3><p>Choose a pattern, criteria and topics on the left, then press <b>Generate test</b>.</p></div>';
+  $('msBtn').textContent = S.showMS ? '🙈 Hide mark scheme' : '🔑 Show mark scheme';
+}
+window.toggleMS = function () { S.showMS = !S.showMS; renderPaper(); };
+window.mv = function (id, d) { var i = S.paper.indexOf(id), j = i + d; if (j < 0 || j >= S.paper.length) return; S.paper.splice(i, 1); S.paper.splice(j, 0, id); renderAll(); flash(id); };
+window.rmQ = function (id) { S.paper = S.paper.filter(function (x) { return x !== id; }); renderAll(); toast('Removed. Use Browse the bank to add another set.'); };
+window.swapQ = function (id) {
+  var g = BY[id], rng = mulberry(Math.floor(Math.random() * 1e9));
+  var c = B.groups.filter(function (x) { return x.criterion === g.criterion && S.paper.indexOf(x.id) < 0 && gradeOK(x) && (S.mcq || x.type !== 'MCQ') && (g.type === 'MCQ') === (x.type === 'MCQ'); });
+  if (!c.length) return toast('No other Criterion ' + g.criterion + ' set of this kind is in the bank yet');
+  var best = null, bs = -1e9;
+  c.forEach(function (x) { var sc = (S.topics.indexOf(x.topic) > -1 ? 4 : 0) + (x.topic === g.topic ? 2 : 0) + (x.difficulty === g.difficulty ? 3 : 0) - Math.abs(x.marks - g.marks) * 0.4 + rng() * 2.5; if (sc > bs) { bs = sc; best = x; } });
+  S.paper[S.paper.indexOf(id)] = best.id; renderAll(); flash(best.id);
+  toast('Swapped for ' + best.code + ' (' + TN[best.topic].name + ', ' + best.difficulty + ')');
+};
+window.addQ = function (id) { if (S.paper.indexOf(id) > -1) { S.paper = S.paper.filter(function (x) { return x !== id; }); } else { S.paper.push(id); } renderAll(); renderBrowse(); };
+function flash(id) { var el = $('qc-' + id); if (el) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }
+
+/* ---------------- coverage ---------------- */
+function renderCoverage() {
+  var gs = paperGroups(), tm = totalMarks(gs) || 1, h = '<h4>Criteria and bands</h4>';
+  var crits = ['A', 'B', 'C', 'D'].filter(function (c) { return S.crits.indexOf(c) > -1 || gs.some(function (g) { return g.criterion === c; }); }), warn = [];
+  crits.forEach(function (c) {
+    var cg = gs.filter(function (g) { return g.criterion === c; }), m = totalMarks(cg), bands = {};
+    cg.forEach(function (g) { g.parts.forEach(function (p) { bands[p.b] = 1; }); });
+    h += '<div class="crow"><span class="cbadge" style="background:' + CR[c].c + '">' + c + '</span><div class="ladder">' + ['1-2', '3-4', '5-6', '7-8'].map(function (b) { return '<span class="' + (bands[b] ? 'y' : '') + '" style="' + (bands[b] ? 'background:' + CR[c].c : '') + '">' + b.replace('-', '–') + '</span>'; }).join('') + '</div><span class="cm">' + m + ' mk</span></div>';
+    if (!cg.length) warn.push('Criterion ' + c + ': no questions for these topics.');
+    else if (!bands['7-8'] && S.diff !== 'foundation') warn.push('Criterion ' + c + ' has no 7–8 task, so students cannot reach level 7–8.');
+    else if (!bands['1-2'] && !bands['3-4']) warn.push('Criterion ' + c + ' has no easy entry task. Weaker students may score 0.');
+  });
+  h += '<div class="hint">Filled boxes are the MYP bands that this test lets students show.</div>';
+  var dm = { Easy: 0, Medium: 0, Hard: 0 }; gs.forEach(function (g) { dm[g.difficulty] += g.marks; });
+  h += '<h4>Difficulty</h4><div class="hbar"><i style="width:' + dm.Easy / tm * 100 + '%;background:#34d399"></i><i style="width:' + dm.Medium / tm * 100 + '%;background:#a78bfa"></i><i style="width:' + dm.Hard / tm * 100 + '%;background:#f472b6"></i></div>' +
+    '<div class="legend"><span><i style="background:#34d399"></i>Easy ' + Math.round(dm.Easy / tm * 100) + '%</span><span><i style="background:#a78bfa"></i>Medium ' + Math.round(dm.Medium / tm * 100) + '%</span><span><i style="background:#f472b6"></i>Hard ' + Math.round(dm.Hard / tm * 100) + '%</span></div>';
+  var tmk = {}; gs.forEach(function (g) { tmk[g.topic] = (tmk[g.topic] || 0) + g.marks; });
+  var mx = Math.max.apply(null, Object.keys(tmk).map(function (k) { return tmk[k]; }).concat([1]));
+  h += '<h4>Topics</h4>' + (Object.keys(tmk).length ? Object.keys(tmk).map(function (k) { return '<div class="trow"><span>' + TN[k].ic + ' ' + TN[k].name + '</span><div class="hbar"><i style="width:' + tmk[k] / mx * 100 + '%;background:linear-gradient(90deg,#8b5cf6,#3b82f6)"></i></div><b>' + tmk[k] + '</b></div>'; }).join('') : '<div class="hint">—</div>');
+  if (gs.length) h += warn.length ? warn.map(function (w) { return '<div class="note warn">⚠️ ' + w + '</div>'; }).join('') : '<div class="note ok">✅ Balanced: every criterion has an entry task and a 7–8 task.</div>';
+  $('cov').innerHTML = h;
+}
+
+/* ---------------- browse ---------------- */
+window.openBrowse = function () { $('browseOv').classList.add('open'); renderBrowse(); };
+window.closeBrowse = function () { $('browseOv').classList.remove('open'); };
+$('bTopic').innerHTML = '<option value="">All topics</option>' + TOP.map(function (t) { return '<option value="' + t.id + '">' + t.ic + ' ' + t.name + '</option>'; }).join('');
+window.renderBrowse = function () {
+  if (!$('browseOv').classList.contains('open')) return;
+  var c = $('bCrit').value, t = $('bTopic').value, d = $('bDiff').value, ty = $('bType').value, q = $('bQ').value.toLowerCase();
+  var list = B.groups.filter(function (g) { return (!c || g.criterion === c) && (!t || g.topic === t) && (!d || g.difficulty === d) && (!ty || g.type === ty) && (!q || (g.preview + ' ' + g.parts.map(function (p) { return p.t; }).join(' ')).toLowerCase().indexOf(q) > -1); });
+  $('bCount').textContent = list.length + ' of ' + B.groups.length + ' sets';
+  $('bList').innerHTML = list.map(function (g) { return qCard(g, 0, 'browse'); }).join('') || '<div class="empty">Nothing matches these filters.</div>';
+};
+
+/* ---------------- print ---------------- */
+function levelGuide(T) { var b = function (f) { return Math.floor(T * f); }; return [['0', '0'], ['1–2', '1 – ' + b(.25)], ['3–4', (b(.25) + 1) + ' – ' + b(.5)], ['5–6', (b(.5) + 1) + ' – ' + b(.75)], ['7–8', (b(.75) + 1) + ' – ' + T]]; }
+window.printView = function (ms) {
+  var gs = paperGroups(); if (!gs.length) return toast('Generate a test first');
+  var tm = totalMarks(gs), mins = $('pTime').value || Math.ceil(tm * 1.1 / 5) * 5, cs = {};
+  gs.forEach(function (g) { cs[g.criterion] = (cs[g.criterion] || 0) + g.marks; });
+  var h = '<h1>' + esc(S.title) + (ms ? ' · Mark scheme' : '') + '</h1><div class="ph-sub">Atul Soral Physicism · ' + tm + ' marks · ' + mins + ' minutes · Criteria assessed: ' + Object.keys(cs).sort().join(', ') + '</div>';
+  if (!ms) h += '<div class="cand"><div>Name:</div><div>Class:</div><div>Date:</div><div>Teacher: Mr Atul Soral</div></div><div class="instr"><b>Instructions.</b> Answer all questions. Show your working in calculations and give units. The marks for each part are shown in brackets. Use correct scientific vocabulary.</div>';
+  gs.forEach(function (g, i) {
+    h += '<div class="pq"><div class="pq-h"><span>Question ' + (i + 1) + ' · Criterion ' + g.criterion + ' · ' + TN[g.topic].name + '</span><span>[' + g.marks + ']</span></div>' + (g.stem || '');
+    g.parts.forEach(function (p, k) {
+      var lab = g.parts.length > 1 ? '(' + 'abcdefghij'[k] + ') ' : '';
+      h += '<div class="pp"><div class="tx">' + lab + p.t;
+      if (p.o) h += '<ul class="mcq">' + p.o.map(function (o, j) { return '<li>' + (ms && j === p.c ? '<b>✔ ' : '') + 'ABCD'[j] + '. ' + esc(o) + (ms && j === p.c ? '</b>' : '') + '</li>'; }).join('') + '</ul>';
+      if (ms) h += '<div class="msb"><b>' + p.s + ' · band ' + p.b.replace('-', '–') + ':</b> ' + esc(p.ms) + '</div>';
+      else if (p.img) h += p.img;
+      else if (!p.o) { var n = Math.min(14, Math.max(2, p.m * 2)); h += '<div class="lines">' + new Array(n + 1).join('<div></div>') + '</div>'; }
+      h += '</div><span class="mk">[' + p.m + ']</span></div>';
+    });
+    h += '</div>';
+  });
+  if (ms) {
+    h += '<h2 style="margin-top:30px;font-size:1.1rem">Suggested marks → MYP level (best-fit guide)</h2><p style="font-size:.85rem;color:#555">Use the criterion descriptors for the final best-fit judgement. A student can only reach 7–8 if they succeed on the 7–8 band parts.</p>';
+    Object.keys(cs).sort().forEach(function (c) { h += '<b>Criterion ' + c + ': ' + CR[c].name + ' (' + cs[c] + ' marks)</b><table class="lv"><tr><th>Level</th>' + levelGuide(cs[c]).map(function (r) { return '<td>' + r[0] + '</td>'; }).join('') + '</tr><tr><th>Marks</th>' + levelGuide(cs[c]).map(function (r) { return '<td>' + r[1] + '</td>'; }).join('') + '</tr></table>'; });
+  }
+  $('printArea').innerHTML = h; $('printOv').classList.add('open'); $('printOv').scrollTop = 0;
+};
+window.closePrint = function () { $('printOv').classList.remove('open'); };
+
+/* ---------------- students & publishing ---------------- */
+function demoStudents() { return [['Aarav Mehta', 'MYP 5'], ['Sofia Rossi', 'MYP 5'], ['Kenji Tanaka', 'MYP 5'], ['Zara Khan', 'MYP 4'], ['Liam Chen', 'MYP 4'], ['Noor Haddad', 'MYP 5']].map(function (s, i) { return { id: 'demo' + i, name: s[0], level: s[1], studentId: 'MYP-00' + (i + 1) }; }); }
+window.renderStudents = function () {
+  var q = ($('stuQ').value || '').toLowerCase(), list = STUDENTS.filter(function (s) { return !q || ((s.name || '') + ' ' + (s.email || '') + ' ' + (s.studentId || '') + ' ' + (s.level || '')).toLowerCase().indexOf(q) > -1; });
+  $('stuList').innerHTML = list.length ? list.map(function (s) { return '<label><input type="checkbox" ' + (CHOSEN[s.id] ? 'checked' : '') + ' onchange="pick(\'' + s.id + '\',this.checked)"><span>' + esc(s.name || s.email || s.id) + '</span><small>' + esc(s.level || '') + (s.tags && s.tags.length ? ' · ' + esc(s.tags.join(', ')) : '') + '</small></label>'; }).join('') : '<div class="hint" style="padding:12px">' + (LIVE ? 'No MYP students found. Students appear here when their level or tags include “MYP”.' : 'Loading…') + '</div>';
+  var n = Object.keys(CHOSEN).filter(function (k) { return CHOSEN[k]; }).length;
+  $('pubBtn').textContent = '🚀 Publish to ' + n + ' student' + (n === 1 ? '' : 's');
+};
+window.pick = function (id, on) { CHOSEN[id] = on; renderStudents(); };
+window.selAll = function (on) { var q = ($('stuQ').value || '').toLowerCase(); STUDENTS.forEach(function (s) { if (!q || ((s.name || '') + ' ' + (s.level || '')).toLowerCase().indexOf(q) > -1) CHOSEN[s.id] = on; }); renderStudents(); };
+function loadStudents() {
+  firebase.firestore().collection('students').get().then(function (snap) {
+    STUDENTS = []; snap.forEach(function (d) { var s = Object.assign({ id: d.id }, d.data()); var lv = ((s.level || '') + ' ' + (s.tags || []).join(' ')).toUpperCase(); if (lv.indexOf('MYP') > -1) STUDENTS.push(s); });
+    STUDENTS.sort(function (a, b) { return String(a.name || '').localeCompare(String(b.name || '')); });
+    renderStudents();
+  }).catch(function (e) { $('stuList').innerHTML = '<div class="note warn" style="margin:8px">Could not load students: ' + esc(e.message) + '</div>'; });
+}
+function cleanDoc(d) { var o = {}; Object.keys(d).forEach(function (k) { if (d[k] !== undefined) o[k] = d[k]; }); return o; }
+function writeDocs(groups) {
+  var db = firebase.firestore(), docs = [];
+  groups.forEach(function (g) { docs = docs.concat(B.docsFor(g)); });
+  var chain = Promise.resolve();
+  for (var i = 0; i < docs.length; i += 400) (function (chunk) {
+    chain = chain.then(function () { var b = db.batch(); chunk.forEach(function (d) { var o = cleanDoc(d); o.updatedAt = firebase.firestore.FieldValue.serverTimestamp(); b.set(db.collection('mypQuestions').doc(d.id), o, { merge: true }); }); return b.commit(); });
+  })(docs.slice(i, i + 400));
+  return chain.then(function () { return docs.length; });
+}
+window.saveToBank = function (all) {
+  var gs = all ? B.groups : paperGroups();
+  if (!gs.length) return toast('Generate a test first');
+  if (!LIVE) return toast('Preview mode: on your website this saves ' + gs.length + ' sets to the MYP Question Bank');
+  if (!confirm('Save ' + gs.length + ' question sets to the MYP Question Bank? Existing copies of these sets are updated, nothing else is changed.')) return;
+  writeDocs(gs).then(function (n) { toast('✅ Saved ' + n + ' question parts to the MYP Question Bank'); }).catch(function (e) { toast('Could not save: ' + e.message); });
+};
+var TYPE_SETTINGS = { hw: { lockScreen: false, maxFocusLoss: 0, timer: false, allowDownload: true, aiDetect: true }, formative: { lockScreen: true, maxFocusLoss: 3, timer: true, allowDownload: false, aiDetect: false }, summative: { lockScreen: true, maxFocusLoss: 3, timer: true, allowDownload: false, aiDetect: false } };
+window.publish = function () {
+  var gs = paperGroups(), ids = Object.keys(CHOSEN).filter(function (k) { return CHOSEN[k]; });
+  if (!gs.length) return toast('Generate a test first');
+  if (!ids.length) return toast('Choose at least one student');
+  var type = $('pType').value, time = +$('pTime').value || 0, due = $('pDue').value || null, tm = totalMarks(gs), cs = {};
+  gs.forEach(function (g) { cs[g.criterion] = (cs[g.criterion] || 0) + g.marks; });
+  if (!LIVE) { $('pubNote').innerHTML = '<div class="note info">👀 Preview mode. On your website this would create “' + esc(S.title) + '” (' + tm + ' marks, ' + time + ' min) for ' + ids.length + ' students, and it would appear straight away under <b>My Assignments</b> on their MYP page.</div>'; return; }
+  if (!confirm('Publish “' + S.title + '” to ' + ids.length + ' MYP student(s)?\n\n' + gs.length + ' question sets · ' + tm + ' marks · ' + (type === 'hw' ? 'homework' : time + ' min, exam mode') + '\n\nStudents will see it on their MYP page straight away.')) return;
+  var btn = $('pubBtn'); btn.disabled = true; btn.textContent = 'Publishing…';
+  var gids = gs.map(function (g) { return g.id; }), db = firebase.firestore();
+  var doc = {
+    title: S.title, type: type, questionIds: gids, orderedQuestionGroups: gids, excludedQuestionIds: [], customQuestionMarks: {}, studentIds: ids,
+    totalMarks: tm, timeLimit: type === 'hw' ? 0 : time, dueDate: due, status: 'active', settings: TYPE_SETTINGS[type], allowRetest: $('pRetest').checked, maxAttempts: null,
+    submittedCount: 0, programme: 'myp', criteriaMarks: cs, levelGuide: Object.keys(cs).reduce(function (o, c) { o[c] = levelGuide(cs[c]).map(function (r) { return r[0] + ': ' + r[1]; }); return o; }, {}),
+    builder: { pattern: S.pattern, criteria: S.crits, topics: S.topics, difficulty: S.diff, seed: S.seed, bank: B.version }, createdAt: firebase.firestore.FieldValue.serverTimestamp()
+  };
+  writeDocs(gs).then(function () { return db.collection('mypAssignments').add(doc); }).then(function (ref) {
+    $('pubNote').innerHTML = '<div class="note ok">✅ Published “' + esc(S.title) + '” to ' + ids.length + ' students. The student copy (without answers) is being prepared now.<br><a href="dp-teacher-assignments.html" target="_top" style="color:#047857;font-weight:800">Open MYP Assignments to track and grade →</a></div>';
+    toast('✅ Test published'); btn.disabled = false; renderStudents();
+  }).catch(function (e) { btn.disabled = false; renderStudents(); $('pubNote').innerHTML = '<div class="note warn">Could not publish: ' + esc(e.message) + '</div>'; });
+};
+$('pTime').oninput = function () { this.dataset.edited = '1'; };
+$('title').oninput = function () { S.titleEdited = true; S.title = this.value; };
+(function () { var d = new Date(Date.now() + 7 * 864e5); d.setHours(9, 0, 0, 0); var p = function (n) { return (n < 10 ? '0' : '') + n; }; $('pDue').value = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T09:00'; })();
+
+/* ---------------- start ---------------- */
+function renderAll() { renderPaper(); renderCoverage(); }
+var parts = B.groups.reduce(function (s, g) { return s + g.parts.length; }, 0), imgs = B.groups.filter(function (g) { return g.hasImage; }).length;
+$('bankStats').textContent = B.groups.length + ' question sets · ' + parts + ' parts · ' + imgs + ' with diagrams · ' + TOP.length + ' topics · criteria A–D';
+window.tgOnAuthorized = function () { LIVE = true; $('modeChip').className = 'mode live'; $('modeChip').textContent = '● Signed in'; loadStudents(); };
+if (typeof firebase === 'undefined') { STUDENTS = demoStudents(); }
+renderLeft(); generate(false); renderStudents();
+})();
+</script>
+</body>
+</html>
