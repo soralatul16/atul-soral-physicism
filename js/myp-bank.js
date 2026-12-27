@@ -591,7 +591,7 @@ function docsFor(group) {
       criterion: group.criterion, strand: p.s, band: p.b, maxLevel: +p.b.split('-')[1], groupMaxLevel: group.maxLevel,
       difficulty: group.difficulty, grade: group.grade, type: group.type,
       topic: group.topicName, topicId: group.topic, commandTerm: cmdOf(p.t),
-      markScheme: p.ms || '', source: 'myp-bank-v1'
+      markScheme: p.ms || '', source: group.source || 'myp-bank-v1'
     };
     if (p.o) { d.options = p.o.slice(); d.correct = p.c; }
     if (p.img) d.image = p.img;
@@ -599,5 +599,5 @@ function docsFor(group) {
   });
 }
 
-window.MYP_BANK = { version: '1.0', topics: TOPICS, criteria: CRIT, strands: STRANDS, groups: GROUPS, docsFor: docsFor, plain: plain };
+window.MYP_BANK = { version: '1.0', topics: TOPICS, criteria: CRIT, strands: STRANDS, groups: GROUPS, docsFor: docsFor, plain: plain, blank: blank, drawBox: drawBox };
 })();

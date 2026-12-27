@@ -189,6 +189,48 @@ input[type=range]{flex:1;accent-color:#7c3aed}
   .pv-bar{display:none}
   #printArea{box-shadow:none;border-radius:0;padding:0;max-width:none}
 }
+/* sources, tags, editor, tracking */
+.src-m{background:#fce7f3;color:#be185d}.src-d{background:#e0f2fe;color:#0369a1}
+.tagrow{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px}
+.tagc{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:3px 10px;font-size:.72rem;font-weight:800;color:var(--ink2)}
+.tagc span{color:var(--faint);font-weight:700}
+.tagc.on{background:var(--g-main);color:#fff;border-color:transparent}.tagc.on span{color:#e9d5ff}
+.mini{border:1.5px solid #ddd6fe;background:#fff;color:#6d28d9;border-radius:999px;padding:6px 12px;font-size:.76rem;font-weight:800;text-decoration:none;display:inline-flex;align-items:center;gap:5px}
+.mini:hover{background:#f5f3ff}
+.drawer.wide{width:min(1180px,100%)}
+.ed{flex:1;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.ed-form{overflow:auto;padding:16px 20px;border-right:1px solid var(--line)}
+.ed-prev{overflow:auto;padding:16px 20px;background:#f3f4f9}
+.ed-prev h4{font-size:.72rem;text-transform:uppercase;letter-spacing:1px;color:var(--faint);margin-bottom:10px}
+.ed textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:9px 12px;font-size:.88rem;line-height:1.5;resize:vertical;background:#fff;outline:none}
+.ed textarea:focus,.ed input:focus,.ed select:focus{border-color:#a78bfa}
+.edmeta{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.symbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:-2px 0 12px}
+.syms{display:flex;flex-wrap:wrap;gap:3px}
+.syms button{min-width:30px;height:28px;border:1px solid var(--line);background:#fff;border-radius:8px;font-size:.86rem}
+.syms button:hover{border-color:#c4b5fd;background:#f5f3ff}
+.edp{background:#fff;border:1px solid rgba(30,37,71,.08);border-radius:16px;padding:12px 14px;margin-bottom:10px;box-shadow:0 10px 24px -22px rgba(30,37,71,.6)}
+.edp-h{display:flex;align-items:center;gap:6px;margin-bottom:8px}.edp-h .sp{flex:1}.edp-h b{font-size:.85rem;color:#6d28d9}
+.edrow{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.edrow label{display:flex;flex-direction:column;gap:3px;font-size:.66rem;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:var(--faint)}
+.edrow input,.edrow select{border:1.5px solid var(--line);border-radius:10px;padding:6px 8px;font-size:.8rem;background:#fff;text-transform:none;letter-spacing:0;font-weight:600;color:var(--ink)}
+.edrow input{width:70px}
+.edopts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0 8px}
+.edopt{display:flex;align-items:center;gap:6px;border:1.5px solid var(--line);border-radius:12px;padding:5px 8px;background:#fafbff}
+.edopt b{width:22px;height:22px;border-radius:50%;background:#ede9fe;color:#6d28d9;display:grid;place-items:center;font-size:.72rem;flex:none}
+.edopt input[type=text],.edopt input:not([type]){flex:1;border:0;background:transparent;outline:none;font-size:.85rem;min-width:0}
+.edopt input[type=radio]{accent-color:#16a34a;width:16px;height:16px}
+.edmedia{display:flex;flex-wrap:wrap;gap:8px;margin:-4px 0 12px}.mchip{display:flex;flex-direction:column;gap:5px;align-items:flex-start}.mthumb{width:170px;height:96px;overflow:hidden;border:1px solid var(--line);border-radius:12px;background:#fff;position:relative}.mthumb>div{transform:scale(.3);transform-origin:top left;width:560px;pointer-events:none}.mthumb svg{margin:0 !important}
+.msin{background:#f0fdf4 !important;border-color:#bbf7d0 !important}
+.tcard{background:#fff;border-radius:18px;border:1px solid rgba(30,37,71,.07);padding:14px 16px;box-shadow:0 14px 30px -26px rgba(30,37,71,.6)}
+.tc-h{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.tbar{height:10px;border-radius:999px;background:#eef0f6;overflow:hidden;display:flex;margin:10px 0 4px}
+.tbar i{display:block;height:100%}
+.snames{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
+.sn{font-size:.72rem;font-weight:700;border-radius:999px;padding:2px 9px}
+.sn.p{background:#f1f2f8;color:var(--muted)}.sn.d{background:#ede9fe;color:#6d28d9}.sn.r{background:#d1fae5;color:#047857}
+.tc-a{display:flex;flex-wrap:wrap;gap:6px}
+@media (max-width:900px){.ed{grid-template-columns:1fr;overflow:auto}.ed-form{overflow:visible;border-right:0}.ed-prev{overflow:visible}}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
@@ -205,8 +247,10 @@ input[type=range]{flex:1;accent-color:#7c3aed}
   <div><h1>MYP Test Builder</h1><div class="sub" id="bankStats">Loading question bank…</div></div>
   <span class="mode demo" id="modeChip">Preview mode</span>
   <div class="sp"></div>
-  <button class="tbtn" onclick="openBrowse()">📚 Browse the bank</button>
-  <a class="tbtn" href="dp-teacher-assignments.html" target="_top">✅ Grade MYP work</a>
+  <button class="tbtn" onclick="openBrowse()">📚 Question library</button>
+  <button class="tbtn" onclick="newQuestion()">✍️ New question</button>
+  <button class="tbtn" onclick="openTests()">📊 My MYP tests</button>
+  <a class="tbtn" href="dp-teacher-assignments.html" target="_top">✅ Mark &amp; release</a>
   <a class="tbtn" href="teacher-studio.html" target="_top">← Teacher Studio</a>
 </header>
 
@@ -241,6 +285,7 @@ input[type=range]{flex:1;accent-color:#7c3aed}
       <div class="row"><label>Year</label><div class="seg" id="gradeSeg"></div></div>
       <label class="tog"><input type="checkbox" id="mcq"> Include multiple-choice questions (Criterion A)</label>
       <label class="tog"><input type="checkbox" id="diag"> Prefer questions with diagrams and graphs</label>
+      <label class="tog"><input type="checkbox" id="useDb"> Also use my earlier MYP Question Bank <span class="hint" style="margin:0" id="useDbN"></span></label>
       <div style="margin-top:14px"><button class="gen" onclick="generate(false)">✨ Generate test</button><button class="gen alt" onclick="generate(true)">🔀 Make a different version</button></div>
     </section>
   </aside>
@@ -275,363 +320,66 @@ input[type=range]{flex:1;accent-color:#7c3aed}
       <div class="fld"><label>Due</label><input type="datetime-local" id="pDue"></div>
       <div class="fld"><label>Students</label>
         <div class="stu-top"><input id="stuQ" placeholder="Search MYP students…" oninput="renderStudents()"><button onclick="selAll(true)">All</button><button onclick="selAll(false)">None</button></div>
+        <div class="tagrow" id="stuTags"></div>
         <div class="stu" id="stuList"></div>
       </div>
-      <label class="tog" style="margin:0 0 10px"><input type="checkbox" id="pRetest"> Allow a retest</label>
-      <button class="pub" id="pubBtn" onclick="publish()">🚀 Publish test</button>
+      <label class="tog" style="margin:0 0 6px"><input type="checkbox" id="pRetest"> Allow a retest</label>
+      <div class="row" id="pMaxWrap" style="display:none;margin:0 0 10px"><label>Max attempts</label><input type="number" id="pMax" min="2" placeholder="Unlimited" style="width:110px;border:1.5px solid rgba(30,37,71,.09);border-radius:10px;padding:6px 10px"></div>
+      <button class="pub" id="pubBtn" onclick="publish()">🚀 Assign</button>
       <button class="sec" onclick="saveToBank(false)">💾 Save these questions to the MYP Question Bank only</button>
       <div id="pubNote"></div>
     </section>
   </aside>
 </main>
 
-<!-- browse drawer -->
+<!-- question library -->
 <div class="ov" id="browseOv" onclick="if(event.target===this)closeBrowse()">
   <div class="drawer">
-    <div class="dh"><h3>📚 MYP question bank</h3><span class="pill v" id="bCount"></span><button class="tbtn" onclick="saveToBank(true)" id="allBankBtn">💾 Add all sets to the MYP Question Bank</button><button class="x" onclick="closeBrowse()">✕</button></div>
+    <div class="dh"><h3>📚 Question library</h3><span class="pill v" id="bCount"></span><button class="tbtn" onclick="newQuestion()">✍️ New question</button><button class="tbtn" onclick="saveToBank(true)" id="allBankBtn">💾 Copy the new bank into the MYP Question Bank</button><button class="x" onclick="closeBrowse()">✕</button></div>
     <div class="dfil">
+      <select id="bSrc" onchange="renderBrowse()"><option value="">All sources</option><option value="bank">✨ New MYP bank</option><option value="mine">✍️ My own sets</option><option value="db">📗 Earlier MYP Question Bank</option></select>
       <select id="bCrit" onchange="renderBrowse()"><option value="">All criteria</option><option>A</option><option>B</option><option>C</option><option>D</option></select>
       <select id="bTopic" onchange="renderBrowse()"></select>
       <select id="bDiff" onchange="renderBrowse()"><option value="">All difficulties</option><option>Easy</option><option>Medium</option><option>Hard</option></select>
       <select id="bType" onchange="renderBrowse()"><option value="">All types</option><option>MCQ</option><option>Structured</option><option>Extended</option></select>
       <input id="bQ" placeholder="Search question text…" oninput="renderBrowse()">
+      <div class="hint" id="bSrcInfo" style="width:100%;margin:0"></div>
     </div>
     <div class="dlist" id="bList"></div>
   </div>
 </div>
 
+
+<!-- write / edit a question set -->
+<div class="ov" id="edOv" onclick="if(event.target===this)closeEd()">
+  <div class="drawer wide">
+    <div class="dh"><h3 id="edTitle">✍️ New question set</h3><span class="hint" style="margin:0">Saved to your MYP Question Bank, so you can reuse it later.</span><button class="x" onclick="closeEd()">✕</button></div>
+    <div class="ed">
+      <div class="ed-form">
+        <div class="edmeta" id="edMeta"></div>
+        <div class="fld"><label>Context / question stem (optional)</label><textarea id="edStem" rows="4" placeholder="e.g. A 2.0 kg trolley is pulled along a bench… (you can add a picture below)"></textarea></div>
+        <div class="symbar"><button class="mini" onclick="$edFile()">🖼 Add a picture</button><input type="file" id="edFile" accept="image/*" hidden>
+          <span class="syms"><button onclick="edSym('²')">²</button><button onclick="edSym('³')">³</button><button onclick="edSym('⁻¹')">⁻¹</button><button onclick="edSym('⁻²')">⁻²</button><button onclick="edSym('×')">×</button><button onclick="edSym('÷')">÷</button><button onclick="edSym('°')">°</button><button onclick="edSym('Ω')">Ω</button><button onclick="edSym('λ')">λ</button><button onclick="edSym('μ')">μ</button><button onclick="edSym('Δ')">Δ</button><button onclick="edSym('θ')">θ</button><button onclick="edSym('√')">√</button><button onclick="edSym('≈')">≈</button><button onclick="edSym('→')">→</button></span></div>
+        <div class="edmedia" id="edMedia"></div>
+        <div id="edParts"></div>
+        <button class="gen" style="margin-top:12px" onclick="edSave()">💾 Save set and add to the test</button>
+      </div>
+      <div class="ed-prev"><h4>How it will look (with mark scheme)</h4><div id="edPrev"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- my MYP tests: tracking -->
+<div class="ov" id="testsOv" onclick="if(event.target===this)closeTests()">
+  <div class="drawer">
+    <div class="dh"><h3>📊 My MYP tests</h3><input id="tQ" placeholder="Search…" oninput="renderTests()" style="border:1.5px solid rgba(30,37,71,.09);border-radius:10px;padding:6px 10px;font-size:.8rem"><button class="tbtn" onclick="loadTests()">↻ Refresh</button><button class="x" onclick="closeTests()">✕</button></div>
+    <div class="dlist" id="testsList"></div>
+  </div>
+</div>
+
 <div id="printOv"><div class="pv-bar"><button onclick="closePrint()">Close</button><button class="p" onclick="window.print()">🖨 Print / save as PDF</button></div><div id="printArea"></div></div>
 <div id="toast"></div>
-
-<script>
-(function () {
-'use strict';
-var B = window.MYP_BANK;
-var $ = function (id) { return document.getElementById(id); };
-function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-function toast(m) { var t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove('show'); }, 3200); }
-if (!B) { document.body.innerHTML = '<div style="padding:60px;text-align:center;font-family:Segoe UI">The question bank file (js/myp-bank.js) did not load.</div>'; return; }
-
-var CR = B.criteria, TOP = B.topics, TN = {}; TOP.forEach(function (t) { TN[t.id] = t; });
-var BY = {}; B.groups.forEach(function (g) { BY[g.id] = g; });
-var DR = { Easy: 0, Medium: 1, Hard: 2 };
-var PATTERNS = [
-  { id: 'ss', ic: '1 × 1', t: 'One criterion · one topic', d: 'e.g. Criterion A on Forces', cm: false, tm: false },
-  { id: 'sm', ic: '1 × N', t: 'One criterion · several topics', d: 'e.g. Criterion C across a unit', cm: false, tm: true },
-  { id: 'ms', ic: 'N × 1', t: 'Several criteria · one topic', d: 'e.g. A + B + C on Electricity', cm: true, tm: false },
-  { id: 'mm', ic: 'N × N', t: 'Several criteria · several topics', d: 'e.g. A + C on Forces and Energy', cm: true, tm: true },
-  { id: 'full', ic: 'ALL', t: 'Full mixed paper', d: 'A–D across every topic, like an end-of-year exam', cm: true, tm: true, all: true }
-];
-var PROFILES = {
-  ladder: { n: 'Level ladder', Easy: 30, Medium: 40, Hard: 30, top: true, h: 'Recommended. Each criterion climbs from 1–2 tasks to a 7–8 task, so every student can start and the strongest can reach level 8.' },
-  foundation: { n: 'Foundation', Easy: 60, Medium: 40, Hard: 0, top: false, h: 'Mostly 1–4 band tasks. Good for a first check after teaching. Students cannot reach 7–8 on this test.' },
-  standard: { n: 'Standard', Easy: 35, Medium: 45, Hard: 20, top: true, h: 'A typical unit test with one top-band task per criterion.' },
-  challenge: { n: 'Challenge', Easy: 15, Medium: 35, Hard: 50, top: true, h: 'Mostly 5–8 band tasks in unfamiliar contexts. Best for strong groups or exam preparation.' },
-  custom: { n: 'Custom mix', h: 'Set your own share of marks for each difficulty.' }
-};
-var S = { pattern: 'mm', crits: ['A', 'C'], topics: ['frc', 'nrg'], diff: 'ladder', mix: { Easy: 30, Medium: 40, Hard: 30 }, marks: 40, grade: 'all', mcq: true, diag: false, seed: 7, paper: [], showMS: false, title: '', titleEdited: false };
-var LIVE = false, STUDENTS = [], CHOSEN = {};
-
-function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-function shuffle(arr, rng) { var a = arr.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rng() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
-function gradeOK(g) { return S.grade === 'all' || g.grade === +S.grade; }
-function inScope(g) { return S.crits.indexOf(g.criterion) > -1 && S.topics.indexOf(g.topic) > -1 && gradeOK(g) && (S.mcq || g.type !== 'MCQ'); }
-function pat() { return PATTERNS.filter(function (p) { return p.id === S.pattern; })[0]; }
-function paperGroups() { return S.paper.map(function (id) { return BY[id]; }).filter(Boolean); }
-function totalMarks(gs) { return gs.reduce(function (s, g) { return s + g.marks; }, 0); }
-
-/* ---------------- left panel ---------------- */
-function renderPatterns() {
-  $('pats').innerHTML = PATTERNS.map(function (p) { return '<button class="pat' + (p.id === S.pattern ? ' on' : '') + '" onclick="setPattern(\'' + p.id + '\')"><i>' + p.ic + '</i><div><strong>' + p.t + '</strong><small>' + p.d + '</small></div></button>'; }).join('');
-}
-window.setPattern = function (id) {
-  S.pattern = id; var p = pat();
-  if (p.all) { S.crits = ['A', 'B', 'C', 'D']; S.topics = TOP.map(function (t) { return t.id; }); }
-  if (!p.cm && S.crits.length > 1) S.crits = [S.crits[0]];
-  if (!p.tm && S.topics.length > 1) S.topics = [S.topics[0]];
-  if (p.cm && !p.all && S.crits.length < 2) S.crits = S.crits[0] === 'A' ? ['A', 'C'] : ['A', S.crits[0]];
-  if (p.tm && !p.all && S.topics.length < 2) S.topics = [S.topics[0], TOP.filter(function (t) { return t.id !== S.topics[0]; })[0].id];
-  if (!S.titleEdited) S.title = '';
-  renderLeft(); generate(false);
-};
-function countSets(crit, topic) { return B.groups.filter(function (g) { return (!crit || g.criterion === crit) && (!topic || g.topic === topic) && gradeOK(g) && (S.mcq || g.type !== 'MCQ'); }).length; }
-function renderLeft() {
-  renderPatterns(); var p = pat();
-  $('critMode').textContent = p.cm ? 'pick two or more' : 'pick one';
-  $('topMode').textContent = p.tm ? 'pick two or more' : 'pick one';
-  $('crits').innerHTML = ['A', 'B', 'C', 'D'].map(function (c) {
-    var n = S.topics.reduce(function (s, t) { return s + countSets(c, t); }, 0), on = S.crits.indexOf(c) > -1;
-    return '<button class="chip crit' + (on ? ' on' : '') + (n ? '' : ' off') + '" onclick="pickCrit(\'' + c + '\')"><span class="cl"><span class="dot" style="background:' + CR[c].c + '"></span>Criterion ' + c + '<span class="n" style="margin-left:auto">' + n + '</span></span><small>' + CR[c].name + '</small></button>';
-  }).join('');
-  $('topics').innerHTML = TOP.map(function (t) {
-    var n = S.crits.reduce(function (s, c) { return s + countSets(c, t.id); }, 0), on = S.topics.indexOf(t.id) > -1;
-    return '<button class="chip' + (on ? ' on' : '') + (n ? '' : ' off') + '" onclick="pickTopic(\'' + t.id + '\')">' + t.ic + ' ' + t.name + ' <span class="n">' + n + '</span></button>';
-  }).join('');
-  $('diffSeg').innerHTML = Object.keys(PROFILES).map(function (k) { return '<button class="' + (S.diff === k ? 'on' : '') + '" onclick="setDiff(\'' + k + '\')">' + PROFILES[k].n + '</button>'; }).join('');
-  $('diffHint').textContent = PROFILES[S.diff].h;
-  $('customMix').style.display = S.diff === 'custom' ? 'block' : 'none';
-  ['E', 'M', 'H'].forEach(function (k) { var key = { E: 'Easy', M: 'Medium', H: 'Hard' }[k]; $('mix' + k).value = S.mix[key]; $('mix' + k + 'o').textContent = S.mix[key] + '%'; });
-  $('marks').value = S.marks; $('marksO').textContent = S.marks + ' marks';
-  $('gradeSeg').innerHTML = [['all', 'MYP 4 + 5'], ['9', 'MYP 4'], ['10', 'MYP 5']].map(function (g) { return '<button class="' + (S.grade === g[0] ? 'on' : '') + '" onclick="setGrade(\'' + g[0] + '\')">' + g[1] + '</button>'; }).join('');
-  $('mcq').checked = S.mcq; $('diag').checked = S.diag;
-}
-window.pickCrit = function (c) {
-  var p = pat(), i = S.crits.indexOf(c);
-  if (!p.cm) S.crits = [c];
-  else if (i > -1) { if (S.crits.length > 1) S.crits.splice(i, 1); else return toast('Keep at least one criterion'); }
-  else S.crits.push(c);
-  S.crits.sort(); if (p.all && S.crits.length < 4) S.pattern = 'mm';
-  renderLeft(); generate(false);
-};
-window.pickTopic = function (t) {
-  var p = pat(), i = S.topics.indexOf(t);
-  if (!p.tm) S.topics = [t];
-  else if (i > -1) { if (S.topics.length > 1) S.topics.splice(i, 1); else return toast('Keep at least one topic'); }
-  else S.topics.push(t);
-  if (p.all && S.topics.length < TOP.length) S.pattern = 'mm';
-  renderLeft(); generate(false);
-};
-window.setDiff = function (k) { S.diff = k; renderLeft(); generate(false); };
-window.setGrade = function (g) { S.grade = g; renderLeft(); generate(false); };
-$('marks').oninput = function () { S.marks = +this.value; $('marksO').textContent = S.marks + ' marks'; };
-$('marks').onchange = function () { generate(false); };
-['E', 'M', 'H'].forEach(function (k) { $('mix' + k).oninput = function () { S.mix[{ E: 'Easy', M: 'Medium', H: 'Hard' }[k]] = +this.value; $('mix' + k + 'o').textContent = this.value + '%'; }; $('mix' + k).onchange = function () { generate(false); }; });
-$('mcq').onchange = function () { S.mcq = this.checked; renderLeft(); generate(false); };
-$('diag').onchange = function () { S.diag = this.checked; generate(false); };
-
-/* ---------------- generator ---------------- */
-function profile() { if (S.diff === 'custom') return { Easy: S.mix.Easy, Medium: S.mix.Medium, Hard: S.mix.Hard, top: S.mix.Hard > 0 }; return PROFILES[S.diff]; }
-function order(a, b) { return a.criterion.localeCompare(b.criterion) || ((a.type === 'MCQ' ? 0 : 1) - (b.type === 'MCQ' ? 0 : 1)) || (DR[a.difficulty] - DR[b.difficulty]) || (a.maxLevel - b.maxLevel) || (a.marks - b.marks); }
-window.generate = function (newVersion) {
-  if (newVersion) S.seed = Math.floor(Math.random() * 1e9);
-  var rng = mulberry(S.seed), pool = B.groups.filter(inScope), prof = profile(), tot = (prof.Easy + prof.Medium + prof.Hard) || 1;
-  var crits = S.crits.filter(function (c) { return pool.some(function (g) { return g.criterion === c; }); });
-  var per = S.marks / Math.max(1, crits.length), out = [], notes = [];
-  crits.forEach(function (c) {
-    var cand = shuffle(pool.filter(function (g) { return g.criterion === c; }), rng);
-    if (S.diag) cand.sort(function (a, b) { return (b.hasImage ? 1 : 0) - (a.hasImage ? 1 : 0); });
-    var sel = [], sum = 0, got = { Easy: 0, Medium: 0, Hard: 0 }, usedT = {};
-    function take(g) { sel.push(g); sum += g.marks; got[g.difficulty] += g.marks; usedT[g.topic] = (usedT[g.topic] || 0) + 1; cand.splice(cand.indexOf(g), 1); }
-    if (prof.top) { var tops = cand.filter(function (g) { return g.maxLevel === 8; }).sort(function (a, b) { return (a.marks <= per * 0.65 ? 0 : 1) - (b.marks <= per * 0.65 ? 0 : 1); }); if (tops.length) take(tops[0]); }
-    if (prof.Easy > 0) { var ez = cand.filter(function (g) { return g.difficulty === 'Easy' && g.minLevel === 1; }).sort(function (a, b) { return Math.abs(a.marks - per * 0.3) - Math.abs(b.marks - per * 0.3); }); if (ez.length && sum + ez[0].marks <= per * 1.3) take(ez[0]); }
-    var guard = 0;
-    while (sum < per - 0.5 && cand.length && guard++ < 300) {
-      var best = null, bs = -1e9, left = per - sum;
-      cand.forEach(function (g) {
-        var share = prof[g.difficulty] / tot, def = (per * share - got[g.difficulty]) / Math.max(1, per);
-        var over = Math.max(0, g.marks - left - per * 0.12) / Math.max(1, per);
-        var sc = def * 10 - over * 14 - (usedT[g.topic] || 0) * 1.6 + rng() * 1.2 + (S.diag && g.hasImage ? 1.5 : 0);
-        if (share === 0) sc -= 100;
-        if (sc > bs) { bs = sc; best = g; }
-      });
-      if (!best) break;
-      if (prof[best.difficulty] === 0 && sum >= per * 0.5) break;
-      if (sum + best.marks > per * 1.3 && sum >= per * 0.7) break;
-      take(best);
-    }
-    out = out.concat(sel);
-  });
-  S.paper = out.sort(order).map(function (g) { return g.id; });
-  S.lastPool = pool.length;
-  var got = totalMarks(out);
-  S.genNote = !out.length ? 'none' : (got < S.marks * 0.85 ? 'short' : '');
-  renderAll();
-};
-window.ladderSort = function () { S.paper = paperGroups().sort(order).map(function (g) { return g.id; }); renderAll(); toast('Ordered by criterion, then from the easiest band to the hardest'); };
-
-/* ---------------- paper ---------------- */
-function autoTitle() {
-  var gs = paperGroups(), tps = {}, cs = {};
-  gs.forEach(function (g) { tps[g.topic] = 1; cs[g.criterion] = 1; });
-  var tl = Object.keys(tps), cl = Object.keys(cs).sort();
-  var tpart = tl.length === 0 ? 'Physics' : tl.length <= 2 ? tl.map(function (t) { return TN[t].name; }).join(' & ') : (tl.length >= TOP.length - 1 ? 'Mixed topics' : tl.length + ' topics');
-  var yr = S.grade === 'all' ? 'MYP' : (S.grade === '9' ? 'MYP 4' : 'MYP 5');
-  return yr + ' Physics · ' + tpart + ' · Criteri' + (cl.length > 1 ? 'a ' + cl.join(' + ') : 'on ' + (cl[0] || ''));
-}
-function chipC(c) { return '<span class="pill c' + c + '">Crit ' + c + '</span>'; }
-function partHtml(g, p, i, opts) {
-  var many = g.parts.length > 1, lab = many ? '<b>(' + 'abcdefghij'[i] + ')</b> ' : '';
-  var h = '<div class="part"><div class="tx">' + lab + p.t +
-    '<div class="meta"><span>' + p.s + '</span><span class="bd">band ' + p.b.replace('-', '–') + '</span></div>';
-  if (p.o) h += '<div class="opts">' + p.o.map(function (o, k) { return '<div class="opt' + (S.showMS && k === p.c ? ' ok' : '') + '"><b>' + 'ABCD'[k] + '</b>' + esc(o) + '</div>'; }).join('') + '</div>';
-  if (p.img) h += '<div class="img-note">✏️ Students get a grid / drawing area for this part</div>' + (opts && opts.thumb ? '<div class="img-thumb">' + p.img + '</div>' : '');
-  if (S.showMS || (opts && opts.ms)) h += '<div class="ms"><b>Mark scheme · </b>' + esc(p.ms) + '</div>';
-  return h + '</div><span class="mk">' + p.m + '</span></div>';
-}
-function qCard(g, n, mode) {
-  var c = CR[g.criterion], t = TN[g.topic];
-  var actions = mode === 'paper'
-    ? '<button class="ic" title="Move up" onclick="mv(\'' + g.id + '\',-1)">↑</button><button class="ic" title="Move down" onclick="mv(\'' + g.id + '\',1)">↓</button><button class="ic swap" title="Swap for a similar set" onclick="swapQ(\'' + g.id + '\')">🔁 Swap</button><button class="ic" title="Remove" onclick="rmQ(\'' + g.id + '\')">✕</button>'
-    : '<button class="addb' + (S.paper.indexOf(g.id) > -1 ? ' in' : '') + '" onclick="addQ(\'' + g.id + '\')">' + (S.paper.indexOf(g.id) > -1 ? '✓ In the test' : '+ Add to test') + '</button>';
-  return '<article class="qc" id="qc-' + g.id + '"><span class="bar" style="background:' + c.c + '"></span><div class="qh">' + (n ? '<span class="qn">' + n + '</span>' : '') +
-    chipC(g.criterion) + '<span class="pill">' + t.ic + ' ' + t.name + '</span><span class="pill">' + g.difficulty + '</span><span class="pill">' + g.type + '</span><span class="pill v">' + g.marks + ' marks</span><span class="pill t">up to ' + (g.maxLevel - 1) + '–' + g.maxLevel + '</span><span class="sp"></span>' + actions + '</div>' +
-    (g.stem ? '<div class="stem">' + g.stem + '</div>' : '') + g.parts.map(function (p, i) { return partHtml(g, p, i, { thumb: mode !== 'paper' ? false : false }); }).join('') + '</article>';
-}
-function renderPaper() {
-  var gs = paperGroups(), tm = totalMarks(gs);
-  if (!S.titleEdited) S.title = autoTitle();
-  $('title').value = S.title;
-  var mins = Math.max(10, Math.ceil(tm * 1.1 / 5) * 5);
-  if (!$('pTime').dataset.edited) $('pTime').value = mins;
-  var cs = {}; gs.forEach(function (g) { cs[g.criterion] = (cs[g.criterion] || 0) + g.marks; });
-  $('sum').innerHTML = '<span class="pill v">📝 ' + gs.length + ' question set' + (gs.length === 1 ? '' : 's') + '</span><span class="pill v">' + tm + ' marks</span><span class="pill t">⏱ about ' + mins + ' min</span>' +
-    Object.keys(cs).sort().map(function (c) { return '<span class="pill c' + c + '">' + c + ': ' + cs[c] + ' marks</span>'; }).join('') +
-    '<span class="pill">🖼 ' + gs.filter(function (g) { return g.hasImage; }).length + ' with diagrams</span>';
-  var n = '';
-  if (S.genNote === 'none') n = '<div class="note warn">⚠️ No question sets match this choice. Add a topic or criterion, or switch the year to “MYP 4 + 5”.</div>';
-  else if (S.genNote === 'short') n = '<div class="note info">ℹ️ The bank has ' + tm + ' marks of matching questions, which is less than your target of ' + S.marks + '. Add a topic or criterion for a longer test.</div>';
-  $('genNote').innerHTML = n;
-  $('qlist').innerHTML = gs.length ? gs.map(function (g, i) { return qCard(g, i + 1, 'paper'); }).join('') :
-    '<div class="card empty"><div class="big">🧪</div><h3>No questions yet</h3><p>Choose a pattern, criteria and topics on the left, then press <b>Generate test</b>.</p></div>';
-  $('msBtn').textContent = S.showMS ? '🙈 Hide mark scheme' : '🔑 Show mark scheme';
-}
-window.toggleMS = function () { S.showMS = !S.showMS; renderPaper(); };
-window.mv = function (id, d) { var i = S.paper.indexOf(id), j = i + d; if (j < 0 || j >= S.paper.length) return; S.paper.splice(i, 1); S.paper.splice(j, 0, id); renderAll(); flash(id); };
-window.rmQ = function (id) { S.paper = S.paper.filter(function (x) { return x !== id; }); renderAll(); toast('Removed. Use Browse the bank to add another set.'); };
-window.swapQ = function (id) {
-  var g = BY[id], rng = mulberry(Math.floor(Math.random() * 1e9));
-  var c = B.groups.filter(function (x) { return x.criterion === g.criterion && S.paper.indexOf(x.id) < 0 && gradeOK(x) && (S.mcq || x.type !== 'MCQ') && (g.type === 'MCQ') === (x.type === 'MCQ'); });
-  if (!c.length) return toast('No other Criterion ' + g.criterion + ' set of this kind is in the bank yet');
-  var best = null, bs = -1e9;
-  c.forEach(function (x) { var sc = (S.topics.indexOf(x.topic) > -1 ? 4 : 0) + (x.topic === g.topic ? 2 : 0) + (x.difficulty === g.difficulty ? 3 : 0) - Math.abs(x.marks - g.marks) * 0.4 + rng() * 2.5; if (sc > bs) { bs = sc; best = x; } });
-  S.paper[S.paper.indexOf(id)] = best.id; renderAll(); flash(best.id);
-  toast('Swapped for ' + best.code + ' (' + TN[best.topic].name + ', ' + best.difficulty + ')');
-};
-window.addQ = function (id) { if (S.paper.indexOf(id) > -1) { S.paper = S.paper.filter(function (x) { return x !== id; }); } else { S.paper.push(id); } renderAll(); renderBrowse(); };
-function flash(id) { var el = $('qc-' + id); if (el) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }
-
-/* ---------------- coverage ---------------- */
-function renderCoverage() {
-  var gs = paperGroups(), tm = totalMarks(gs) || 1, h = '<h4>Criteria and bands</h4>';
-  var crits = ['A', 'B', 'C', 'D'].filter(function (c) { return S.crits.indexOf(c) > -1 || gs.some(function (g) { return g.criterion === c; }); }), warn = [];
-  crits.forEach(function (c) {
-    var cg = gs.filter(function (g) { return g.criterion === c; }), m = totalMarks(cg), bands = {};
-    cg.forEach(function (g) { g.parts.forEach(function (p) { bands[p.b] = 1; }); });
-    h += '<div class="crow"><span class="cbadge" style="background:' + CR[c].c + '">' + c + '</span><div class="ladder">' + ['1-2', '3-4', '5-6', '7-8'].map(function (b) { return '<span class="' + (bands[b] ? 'y' : '') + '" style="' + (bands[b] ? 'background:' + CR[c].c : '') + '">' + b.replace('-', '–') + '</span>'; }).join('') + '</div><span class="cm">' + m + ' mk</span></div>';
-    if (!cg.length) warn.push('Criterion ' + c + ': no questions for these topics.');
-    else if (!bands['7-8'] && S.diff !== 'foundation') warn.push('Criterion ' + c + ' has no 7–8 task, so students cannot reach level 7–8.');
-    else if (!bands['1-2'] && !bands['3-4']) warn.push('Criterion ' + c + ' has no easy entry task. Weaker students may score 0.');
-  });
-  h += '<div class="hint">Filled boxes are the MYP bands that this test lets students show.</div>';
-  var dm = { Easy: 0, Medium: 0, Hard: 0 }; gs.forEach(function (g) { dm[g.difficulty] += g.marks; });
-  h += '<h4>Difficulty</h4><div class="hbar"><i style="width:' + dm.Easy / tm * 100 + '%;background:#34d399"></i><i style="width:' + dm.Medium / tm * 100 + '%;background:#a78bfa"></i><i style="width:' + dm.Hard / tm * 100 + '%;background:#f472b6"></i></div>' +
-    '<div class="legend"><span><i style="background:#34d399"></i>Easy ' + Math.round(dm.Easy / tm * 100) + '%</span><span><i style="background:#a78bfa"></i>Medium ' + Math.round(dm.Medium / tm * 100) + '%</span><span><i style="background:#f472b6"></i>Hard ' + Math.round(dm.Hard / tm * 100) + '%</span></div>';
-  var tmk = {}; gs.forEach(function (g) { tmk[g.topic] = (tmk[g.topic] || 0) + g.marks; });
-  var mx = Math.max.apply(null, Object.keys(tmk).map(function (k) { return tmk[k]; }).concat([1]));
-  h += '<h4>Topics</h4>' + (Object.keys(tmk).length ? Object.keys(tmk).map(function (k) { return '<div class="trow"><span>' + TN[k].ic + ' ' + TN[k].name + '</span><div class="hbar"><i style="width:' + tmk[k] / mx * 100 + '%;background:linear-gradient(90deg,#8b5cf6,#3b82f6)"></i></div><b>' + tmk[k] + '</b></div>'; }).join('') : '<div class="hint">—</div>');
-  if (gs.length) h += warn.length ? warn.map(function (w) { return '<div class="note warn">⚠️ ' + w + '</div>'; }).join('') : '<div class="note ok">✅ Balanced: every criterion has an entry task and a 7–8 task.</div>';
-  $('cov').innerHTML = h;
-}
-
-/* ---------------- browse ---------------- */
-window.openBrowse = function () { $('browseOv').classList.add('open'); renderBrowse(); };
-window.closeBrowse = function () { $('browseOv').classList.remove('open'); };
-$('bTopic').innerHTML = '<option value="">All topics</option>' + TOP.map(function (t) { return '<option value="' + t.id + '">' + t.ic + ' ' + t.name + '</option>'; }).join('');
-window.renderBrowse = function () {
-  if (!$('browseOv').classList.contains('open')) return;
-  var c = $('bCrit').value, t = $('bTopic').value, d = $('bDiff').value, ty = $('bType').value, q = $('bQ').value.toLowerCase();
-  var list = B.groups.filter(function (g) { return (!c || g.criterion === c) && (!t || g.topic === t) && (!d || g.difficulty === d) && (!ty || g.type === ty) && (!q || (g.preview + ' ' + g.parts.map(function (p) { return p.t; }).join(' ')).toLowerCase().indexOf(q) > -1); });
-  $('bCount').textContent = list.length + ' of ' + B.groups.length + ' sets';
-  $('bList').innerHTML = list.map(function (g) { return qCard(g, 0, 'browse'); }).join('') || '<div class="empty">Nothing matches these filters.</div>';
-};
-
-/* ---------------- print ---------------- */
-function levelGuide(T) { var b = function (f) { return Math.floor(T * f); }; return [['0', '0'], ['1–2', '1 – ' + b(.25)], ['3–4', (b(.25) + 1) + ' – ' + b(.5)], ['5–6', (b(.5) + 1) + ' – ' + b(.75)], ['7–8', (b(.75) + 1) + ' – ' + T]]; }
-window.printView = function (ms) {
-  var gs = paperGroups(); if (!gs.length) return toast('Generate a test first');
-  var tm = totalMarks(gs), mins = $('pTime').value || Math.ceil(tm * 1.1 / 5) * 5, cs = {};
-  gs.forEach(function (g) { cs[g.criterion] = (cs[g.criterion] || 0) + g.marks; });
-  var h = '<h1>' + esc(S.title) + (ms ? ' · Mark scheme' : '') + '</h1><div class="ph-sub">Atul Soral Physicism · ' + tm + ' marks · ' + mins + ' minutes · Criteria assessed: ' + Object.keys(cs).sort().join(', ') + '</div>';
-  if (!ms) h += '<div class="cand"><div>Name:</div><div>Class:</div><div>Date:</div><div>Teacher: Mr Atul Soral</div></div><div class="instr"><b>Instructions.</b> Answer all questions. Show your working in calculations and give units. The marks for each part are shown in brackets. Use correct scientific vocabulary.</div>';
-  gs.forEach(function (g, i) {
-    h += '<div class="pq"><div class="pq-h"><span>Question ' + (i + 1) + ' · Criterion ' + g.criterion + ' · ' + TN[g.topic].name + '</span><span>[' + g.marks + ']</span></div>' + (g.stem || '');
-    g.parts.forEach(function (p, k) {
-      var lab = g.parts.length > 1 ? '(' + 'abcdefghij'[k] + ') ' : '';
-      h += '<div class="pp"><div class="tx">' + lab + p.t;
-      if (p.o) h += '<ul class="mcq">' + p.o.map(function (o, j) { return '<li>' + (ms && j === p.c ? '<b>✔ ' : '') + 'ABCD'[j] + '. ' + esc(o) + (ms && j === p.c ? '</b>' : '') + '</li>'; }).join('') + '</ul>';
-      if (ms) h += '<div class="msb"><b>' + p.s + ' · band ' + p.b.replace('-', '–') + ':</b> ' + esc(p.ms) + '</div>';
-      else if (p.img) h += p.img;
-      else if (!p.o) { var n = Math.min(14, Math.max(2, p.m * 2)); h += '<div class="lines">' + new Array(n + 1).join('<div></div>') + '</div>'; }
-      h += '</div><span class="mk">[' + p.m + ']</span></div>';
-    });
-    h += '</div>';
-  });
-  if (ms) {
-    h += '<h2 style="margin-top:30px;font-size:1.1rem">Suggested marks → MYP level (best-fit guide)</h2><p style="font-size:.85rem;color:#555">Use the criterion descriptors for the final best-fit judgement. A student can only reach 7–8 if they succeed on the 7–8 band parts.</p>';
-    Object.keys(cs).sort().forEach(function (c) { h += '<b>Criterion ' + c + ': ' + CR[c].name + ' (' + cs[c] + ' marks)</b><table class="lv"><tr><th>Level</th>' + levelGuide(cs[c]).map(function (r) { return '<td>' + r[0] + '</td>'; }).join('') + '</tr><tr><th>Marks</th>' + levelGuide(cs[c]).map(function (r) { return '<td>' + r[1] + '</td>'; }).join('') + '</tr></table>'; });
-  }
-  $('printArea').innerHTML = h; $('printOv').classList.add('open'); $('printOv').scrollTop = 0;
-};
-window.closePrint = function () { $('printOv').classList.remove('open'); };
-
-/* ---------------- students & publishing ---------------- */
-function demoStudents() { return [['Aarav Mehta', 'MYP 5'], ['Sofia Rossi', 'MYP 5'], ['Kenji Tanaka', 'MYP 5'], ['Zara Khan', 'MYP 4'], ['Liam Chen', 'MYP 4'], ['Noor Haddad', 'MYP 5']].map(function (s, i) { return { id: 'demo' + i, name: s[0], level: s[1], studentId: 'MYP-00' + (i + 1) }; }); }
-window.renderStudents = function () {
-  var q = ($('stuQ').value || '').toLowerCase(), list = STUDENTS.filter(function (s) { return !q || ((s.name || '') + ' ' + (s.email || '') + ' ' + (s.studentId || '') + ' ' + (s.level || '')).toLowerCase().indexOf(q) > -1; });
-  $('stuList').innerHTML = list.length ? list.map(function (s) { return '<label><input type="checkbox" ' + (CHOSEN[s.id] ? 'checked' : '') + ' onchange="pick(\'' + s.id + '\',this.checked)"><span>' + esc(s.name || s.email || s.id) + '</span><small>' + esc(s.level || '') + (s.tags && s.tags.length ? ' · ' + esc(s.tags.join(', ')) : '') + '</small></label>'; }).join('') : '<div class="hint" style="padding:12px">' + (LIVE ? 'No MYP students found. Students appear here when their level or tags include “MYP”.' : 'Loading…') + '</div>';
-  var n = Object.keys(CHOSEN).filter(function (k) { return CHOSEN[k]; }).length;
-  $('pubBtn').textContent = '🚀 Publish to ' + n + ' student' + (n === 1 ? '' : 's');
-};
-window.pick = function (id, on) { CHOSEN[id] = on; renderStudents(); };
-window.selAll = function (on) { var q = ($('stuQ').value || '').toLowerCase(); STUDENTS.forEach(function (s) { if (!q || ((s.name || '') + ' ' + (s.level || '')).toLowerCase().indexOf(q) > -1) CHOSEN[s.id] = on; }); renderStudents(); };
-function loadStudents() {
-  firebase.firestore().collection('students').get().then(function (snap) {
-    STUDENTS = []; snap.forEach(function (d) { var s = Object.assign({ id: d.id }, d.data()); var lv = ((s.level || '') + ' ' + (s.tags || []).join(' ')).toUpperCase(); if (lv.indexOf('MYP') > -1) STUDENTS.push(s); });
-    STUDENTS.sort(function (a, b) { return String(a.name || '').localeCompare(String(b.name || '')); });
-    renderStudents();
-  }).catch(function (e) { $('stuList').innerHTML = '<div class="note warn" style="margin:8px">Could not load students: ' + esc(e.message) + '</div>'; });
-}
-function cleanDoc(d) { var o = {}; Object.keys(d).forEach(function (k) { if (d[k] !== undefined) o[k] = d[k]; }); return o; }
-function writeDocs(groups) {
-  var db = firebase.firestore(), docs = [];
-  groups.forEach(function (g) { docs = docs.concat(B.docsFor(g)); });
-  var chain = Promise.resolve();
-  for (var i = 0; i < docs.length; i += 400) (function (chunk) {
-    chain = chain.then(function () { var b = db.batch(); chunk.forEach(function (d) { var o = cleanDoc(d); o.updatedAt = firebase.firestore.FieldValue.serverTimestamp(); b.set(db.collection('mypQuestions').doc(d.id), o, { merge: true }); }); return b.commit(); });
-  })(docs.slice(i, i + 400));
-  return chain.then(function () { return docs.length; });
-}
-window.saveToBank = function (all) {
-  var gs = all ? B.groups : paperGroups();
-  if (!gs.length) return toast('Generate a test first');
-  if (!LIVE) return toast('Preview mode: on your website this saves ' + gs.length + ' sets to the MYP Question Bank');
-  if (!confirm('Save ' + gs.length + ' question sets to the MYP Question Bank? Existing copies of these sets are updated, nothing else is changed.')) return;
-  writeDocs(gs).then(function (n) { toast('✅ Saved ' + n + ' question parts to the MYP Question Bank'); }).catch(function (e) { toast('Could not save: ' + e.message); });
-};
-var TYPE_SETTINGS = { hw: { lockScreen: false, maxFocusLoss: 0, timer: false, allowDownload: true, aiDetect: true }, formative: { lockScreen: true, maxFocusLoss: 3, timer: true, allowDownload: false, aiDetect: false }, summative: { lockScreen: true, maxFocusLoss: 3, timer: true, allowDownload: false, aiDetect: false } };
-window.publish = function () {
-  var gs = paperGroups(), ids = Object.keys(CHOSEN).filter(function (k) { return CHOSEN[k]; });
-  if (!gs.length) return toast('Generate a test first');
-  if (!ids.length) return toast('Choose at least one student');
-  var type = $('pType').value, time = +$('pTime').value || 0, due = $('pDue').value || null, tm = totalMarks(gs), cs = {};
-  gs.forEach(function (g) { cs[g.criterion] = (cs[g.criterion] || 0) + g.marks; });
-  if (!LIVE) { $('pubNote').innerHTML = '<div class="note info">👀 Preview mode. On your website this would create “' + esc(S.title) + '” (' + tm + ' marks, ' + time + ' min) for ' + ids.length + ' students, and it would appear straight away under <b>My Assignments</b> on their MYP page.</div>'; return; }
-  if (!confirm('Publish “' + S.title + '” to ' + ids.length + ' MYP student(s)?\n\n' + gs.length + ' question sets · ' + tm + ' marks · ' + (type === 'hw' ? 'homework' : time + ' min, exam mode') + '\n\nStudents will see it on their MYP page straight away.')) return;
-  var btn = $('pubBtn'); btn.disabled = true; btn.textContent = 'Publishing…';
-  var gids = gs.map(function (g) { return g.id; }), db = firebase.firestore();
-  var doc = {
-    title: S.title, type: type, questionIds: gids, orderedQuestionGroups: gids, excludedQuestionIds: [], customQuestionMarks: {}, studentIds: ids,
-    totalMarks: tm, timeLimit: type === 'hw' ? 0 : time, dueDate: due, status: 'active', settings: TYPE_SETTINGS[type], allowRetest: $('pRetest').checked, maxAttempts: null,
-    submittedCount: 0, programme: 'myp', criteriaMarks: cs, levelGuide: Object.keys(cs).reduce(function (o, c) { o[c] = levelGuide(cs[c]).map(function (r) { return r[0] + ': ' + r[1]; }); return o; }, {}),
-    builder: { pattern: S.pattern, criteria: S.crits, topics: S.topics, difficulty: S.diff, seed: S.seed, bank: B.version }, createdAt: firebase.firestore.FieldValue.serverTimestamp()
-  };
-  writeDocs(gs).then(function () { return db.collection('mypAssignments').add(doc); }).then(function (ref) {
-    $('pubNote').innerHTML = '<div class="note ok">✅ Published “' + esc(S.title) + '” to ' + ids.length + ' students. The student copy (without answers) is being prepared now.<br><a href="dp-teacher-assignments.html" target="_top" style="color:#047857;font-weight:800">Open MYP Assignments to track and grade →</a></div>';
-    toast('✅ Test published'); btn.disabled = false; renderStudents();
-  }).catch(function (e) { btn.disabled = false; renderStudents(); $('pubNote').innerHTML = '<div class="note warn">Could not publish: ' + esc(e.message) + '</div>'; });
-};
-$('pTime').oninput = function () { this.dataset.edited = '1'; };
-$('title').oninput = function () { S.titleEdited = true; S.title = this.value; };
-(function () { var d = new Date(Date.now() + 7 * 864e5); d.setHours(9, 0, 0, 0); var p = function (n) { return (n < 10 ? '0' : '') + n; }; $('pDue').value = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T09:00'; })();
-
-/* ---------------- start ---------------- */
-function renderAll() { renderPaper(); renderCoverage(); }
-var parts = B.groups.reduce(function (s, g) { return s + g.parts.length; }, 0), imgs = B.groups.filter(function (g) { return g.hasImage; }).length;
-$('bankStats').textContent = B.groups.length + ' question sets · ' + parts + ' parts · ' + imgs + ' with diagrams · ' + TOP.length + ' topics · criteria A–D';
-window.tgOnAuthorized = function () { LIVE = true; $('modeChip').className = 'mode live'; $('modeChip').textContent = '● Signed in'; loadStudents(); };
-if (typeof firebase === 'undefined') { STUDENTS = demoStudents(); }
-renderLeft(); generate(false); renderStudents();
-})();
-</script>
+<script>function $edFile(){document.getElementById('edFile').click();}</script>
+<script src="js/myp-builder.js"></script>
 </body>
 </html>
