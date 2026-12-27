@@ -554,8 +554,8 @@ function renderTests() {
       '<div class="tbar"><i style="width:' + rel / n * 100 + '%;background:#10b981"></i><i style="width:' + (done - rel) / n * 100 + '%;background:#8b5cf6"></i></div>' +
       '<div class="legend"><span><i style="background:#10b981"></i>' + rel + ' released</span><span><i style="background:#8b5cf6"></i>' + (done - rel) + ' to mark</span><span><i style="background:#e5e7eb"></i>' + pend.length + ' not submitted</span></div>' +
       '<div class="snames">' + names + '</div>' +
-      '<div class="tc-a">' + (pend.length ? '<button class="mini" onclick="remind(\'' + a.id + '\')">🔔 Remind ' + pend.length + '</button>' : '') + '<button class="mini" onclick="reuse(\'' + a.id + '\')">♻️ Reuse in builder</button><a class="mini" href="dp-teacher-assignments.html" target="_top">✅ Mark &amp; release</a></div></div>';
-  }).join('') + '<div class="hint" style="text-align:center;margin-top:6px">To mark, open MYP Assignments and switch the programme to <b>MYP</b> at the top. Results stay hidden until you release them.</div>';
+      '<div class="tc-a">' + (pend.length ? '<button class="mini" onclick="remind(\'' + a.id + '\')">🔔 Remind ' + pend.length + '</button>' : '') + '<button class="mini" onclick="reuse(\'' + a.id + '\')">♻️ Reuse in builder</button><a class="mini" href="marking-centre.html#tests">✅ Mark &amp; release</a></div></div>';
+  }).join('') + '<div class="hint" style="text-align:center;margin-top:6px">Mark and release everything in <a href="marking-centre.html" style="color:#6d28d9;font-weight:800">Marking &amp; Progress</a>. Results stay hidden until you release them.</div>';
 }
 window.remind = function (id) {
   var a = (TESTS || []).filter(function (x) { return x.id === id; })[0]; if (!a) return;
