@@ -6,7 +6,7 @@
      • signed in, not me  → log the attempt to 'security_log', redirect to index.html
      • signed in as me    → reveal the page (undo the pre-hide) and run any init
    If the browser blocks the Google sign-in window, the box explains how to
-   allow it and offers a second way to sign in (full-page redirect).
+   allow it, with the exact error code so the cause is clear.
    The page is hidden until the check passes, so content never flashes.
    ============================================================ */
 (function () {
@@ -55,33 +55,25 @@
     var b = document.getElementById('tgSignIn');
     if (b) b.onclick = popup;
   }
+  var TIPS = '<br><br><b>Fix for Chrome:</b><br>' +
+    '1. Paste <b>chrome://settings/cookies</b> into the address bar. Under <b>Allowed to use third-party cookies</b> press <b>Add</b> and enter <b>soralatul16.github.io</b>.<br>' +
+    '2. Paste <b>chrome://extensions</b> and switch <b>Bitdefender</b> (and any ad-blocker) off, then reload this page.<br>' +
+    '3. Press <b>Sign in with Google</b> again.';
   function popup() {
     var p = new firebase.auth.GoogleAuthProvider();
     p.setCustomParameters({ prompt: 'select_account' });
-    firebase.auth().signInWithPopup(p).catch(function (e) {
+    note('Opening the Google sign-in window…');
+    firebase.auth().signInWithPopup(p).then(function () { note(''); }).catch(function (e) {
       var c = e.code || '';
-      if (c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request') return;
-      if (c === 'auth/popup-blocked' || c === 'auth/operation-not-supported-in-this-environment' || c === 'auth/web-storage-unsupported') return blocked();
-      note('Sign-in failed: ' + (e.message || c) + '<br><a href="#" id="tgRedir" style="color:#6d28d9;font-weight:700">Try the other way to sign in</a>');
-      var r = document.getElementById('tgRedir'); if (r) r.onclick = function (ev) { ev.preventDefault(); redirect(); };
+      if (c === 'auth/cancelled-popup-request') return;
+      if (c === 'auth/popup-closed-by-user') return note('<b>The Google window closed before sign-in finished.</b> If you did not close it yourself, Chrome or an extension closed it.' + TIPS + '<br><small>(' + c + ')</small>');
+      if (c === 'auth/popup-blocked') return note('<b>Chrome blocked the Google sign-in window.</b> Click the pop-up icon at the right of the address bar, choose <b>Always allow pop-ups</b> for this site, and press Sign in again.' + TIPS + '<br><small>(' + c + ')</small>');
+      note('<b>Sign-in failed.</b> ' + (e.message || c) + TIPS + '<br><small>(' + c + ')</small>');
     });
-  }
-  function redirect() {
-    try { sessionStorage.setItem('tgRedirectTried', '1'); } catch (e) {}
-    var p = new firebase.auth.GoogleAuthProvider();
-    p.setCustomParameters({ prompt: 'select_account' });
-    firebase.auth().signInWithRedirect(p).catch(function (e) { note('Sign-in failed: ' + (e.message || e.code)); });
   }
   function note(html) {
     var n = document.getElementById('tgNote');
-    if (n) n.innerHTML = '<div style="margin-top:16px;text-align:left;font-size:.85rem;line-height:1.55;color:#9a3412;background:#fff7ed;border:1px solid #fed7aa;border-radius:12px;padding:12px 14px">' + html + '</div>';
-  }
-  function blocked() {
-    note('<b>Your browser blocked the Google sign-in window.</b><br>' +
-      '• Click the pop-up icon at the right of the address bar and choose <b>Always allow pop-ups</b> for this site, then press Sign in again.<br>' +
-      '• If you use an ad-blocker, turn it off for this site.<br>' +
-      '<div style="text-align:center;margin-top:10px"><button id="tgRedir" style="' + BTN + 'background:#ede9fe;color:#6d28d9;padding:9px 18px">Sign in on a full page instead</button></div>');
-    var r = document.getElementById('tgRedir'); if (r) r.onclick = redirect;
+    if (n) n.innerHTML = html ? '<div style="margin-top:16px;text-align:left;font-size:.85rem;line-height:1.55;color:#9a3412;background:#fff7ed;border:1px solid #fed7aa;border-radius:12px;padding:12px 14px">' + html + '</div>' : '';
   }
 
   function go() {
@@ -90,14 +82,10 @@
       showGate('<h2 style="color:#b91c1c;margin:0 0 8px">Security error</h2><p style="color:#6b7280;font-size:.9rem">This page could not verify access. Please contact the administrator.</p>');
       return;
     }
-    var redirectNote = '';
-    try { firebase.auth().getRedirectResult().catch(function (e) { redirectNote = 'Full-page sign-in failed: ' + (e.message || e.code); note(redirectNote); }); } catch (e) {}
+    try { sessionStorage.removeItem('tgRedirectTried'); } catch (e) {}
     firebase.auth().onAuthStateChanged(function (user) {
       if (!user) {
-        var tried = false; try { tried = sessionStorage.getItem('tgRedirectTried') === '1'; sessionStorage.removeItem('tgRedirectTried'); } catch (e) {}
         signInBox();
-        if (redirectNote) note(redirectNote);
-        else if (tried) note('The full-page sign-in did not finish in this browser. Allow pop-ups for this site (icon at the right of the address bar) and press Sign in with Google again.');
       } else if (user.uid !== TEACHER_UID) {
         // Unauthorized: log the attempt, then redirect away.
         showGate('<h2 style="color:#b91c1c;margin:0 0 8px">⛔ Not authorized</h2>' +
