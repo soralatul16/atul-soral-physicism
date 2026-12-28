@@ -76,8 +76,16 @@
       'Reply with JSON only, exactly: {"marks": <integer 0-' + maxMarks + '>, "feedback": "<text>"}';
     var usr = 'QUESTION:\n' + plain(qText) + '\n\nMARK SCHEME:\n' + plain(markScheme) + '\n\nMAXIMUM MARKS: ' + maxMarks + '\n\nSTUDENT ANSWER:\n' + studentAns;
     var data = { messages: [{ role: 'system', content: sys }, { role: 'user', content: usr }], temperature: 0.1, maxTokens: 300, responseFormat: 'json' };
-    return callAI(data).catch(function (e) { delete data.responseFormat; return callAI(data); })
-      .then(function (res) { return readMarks(res && res.data && res.data.reply, maxMarks); });
+    function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+    function attempt(n) {
+      return callAI(data).catch(function (e) {
+        var m = String(e && e.message || '');
+        if (/429|rate|timed out|deadline/i.test(m) && n < 3) return wait(8000 * (n + 1)).then(function () { return attempt(n + 1); });
+        if (data.responseFormat && n === 0 && !/429/.test(m)) { delete data.responseFormat; return attempt(1); }
+        throw e;
+      });
+    }
+    return attempt(0).then(function (res) { return readMarks(res && res.data && res.data.reply, maxMarks); });
   };
 
   /* ---------- all parts ---------- */
@@ -123,7 +131,7 @@
         finally { done++; if (btn) btn.innerHTML = '🤖 Marking ' + done + '/' + jobs.length + '…'; }
       }
       var i = 0; async function worker() { while (i < jobs.length) { var j = jobs[i++]; await one(j); } }
-      await Promise.all([worker(), worker(), worker()]);
+      await Promise.all([worker(), worker()]);
       window.recalcGradingScore();
 
       var oc = $('overallComments');

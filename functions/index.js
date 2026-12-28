@@ -75,7 +75,7 @@ async function callModel(systemPrompt, userPrompt, opts = {}) {
   }
 
   const models = preferredModel === "groq"
-    ? ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"]
+    ? ["openai/gpt-oss-120b", "openai/gpt-oss-20b"]
     : ["gemini-1.5-flash"];
 
   let lastError = null;
@@ -357,8 +357,8 @@ exports.aiChat = onCall(
     }
 
     // Use requested model or default
-    const useModel = model || "llama-3.3-70b-versatile";
-    const fallbackModel = "llama-3.1-8b-instant";
+    const useModel = (model && !/^llama/.test(model)) ? model : "openai/gpt-oss-120b";
+    const fallbackModel = "openai/gpt-oss-20b";
     
     // Prepare Groq payload
     const payload = {
@@ -377,7 +377,7 @@ exports.aiChat = onCall(
         const controller = new AbortController();
         const timeout = setTimeout(() => controller.abort(), 60000); // 60s for JSON generation
 
-        payload.model = m;
+        payload.model = m; if (/gpt-oss/.test(m)) { payload.reasoning_effort = "low"; payload.max_tokens = Math.min(Math.max(safeMaxTokens + 600, 1000), 8192); }
         const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
           method: "POST",
           headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
@@ -394,7 +394,7 @@ exports.aiChat = onCall(
         }
 
         if (!response.ok) {
-          lastError = "API error " + response.status;
+          lastError = "API error " + response.status + ": " + (await response.text()).slice(0, 160);
           continue;
         }
 
@@ -456,7 +456,7 @@ exports.fetchPhysicsNews = onCall(
       method: "POST",
       headers: { "Content-Type": "application/json", "Authorization": "Bearer " + groqKey },
       body: JSON.stringify({
-        model: "llama-3.3-70b-versatile",
+        model: "openai/gpt-oss-120b",
         messages: [
           { role: "system", content: "You are an IB DP Physics (2025 syllabus) expert. Given real news articles, select the 5 most relevant to IB Physics and categorize them. Return ONLY a valid JSON object with a \"stories\" array." },
           { role: "user", content: `Categorize these real news articles by IB Physics theme:\n\n${articleList}\n\nReturn JSON with "stories" array. Each object needs: title (real headline), desc (2-3 sentences connecting to IB Physics), theme (A/B/C/D/E), subtopic (e.g. "A.2 Forces and Momentum"), source (real source name), url (real article URL), date (publication date).` }
