@@ -122,12 +122,34 @@ window.release = function (keys) {
   keys = keys.filter(function (k) { var p = k.split('|'); return D.subs.some(function (x) { return x.prog === p[0] && x.id === p[1] && x.status === 'graded'; }); });
   if (!keys.length) return;
   if (!confirm('Release ' + keys.length + ' result' + (keys.length > 1 ? 's' : '') + ' to the student' + (keys.length > 1 ? 's' : '') + '? They will see their marks and feedback straight away.')) return;
-  var done = function () { keys.forEach(function (k) { var p = k.split('|'); D.subs.forEach(function (x) { if (x.prog === p[0] && x.id === p[1]) x.status = 'released'; }); delete SEL[k]; }); render(); toast('✅ Released ' + keys.length + ' result' + (keys.length > 1 ? 's' : '')); };
+  var done = function () { var rel = []; keys.forEach(function (k) { var p = k.split('|'); D.subs.forEach(function (x) { if (x.prog === p[0] && x.id === p[1]) { x.status = 'released'; rel.push(x); } }); delete SEL[k]; }); render(); toast('✅ Released ' + keys.length + ' result' + (keys.length > 1 ? 's' : '')); mailReleased(rel); };
   if (!LIVE) return done();
   var db = firebase.firestore(), b = db.batch();
   keys.forEach(function (k) { var p = k.split('|'); b.update(db.collection(P[p[0]].s).doc(p[1]), { status: 'released', releasedAt: firebase.firestore.FieldValue.serverTimestamp() }); });
   b.commit().then(done).catch(function (e) { toast('Could not release: ' + e.message); });
 };
+
+/* ---- after release: one email (BCC) telling the students their work is graded ---- */
+function mailReleased(subs) {
+  var emails = [], titles = {}, noMail = [];
+  subs.forEach(function (x) { var s = stuFor(x), a = asgOf(x); if (a) titles[a.title] = 1; if (s && s.email) { if (emails.indexOf(s.email) < 0) emails.push(s.email); } else noMail.push(name(s)); });
+  var old = $('mrMail'); if (old) old.remove();
+  if (!emails.length && !noMail.length) return;
+  var t = Object.keys(titles), tt = t.length === 1 ? '"' + t[0] + '"' : 'your physics task';
+  var base = SITE;
+  var progs = {}; subs.forEach(function (x) { progs[x.prog] = 1; });
+  var lk = Object.keys(progs).map(function (p) { return base + 'dp-student-dashboard.html' + (p === 'dp' ? '' : '?prog=' + p); }).join('\n');
+  var subj = 'Your physics task has been graded' + (t.length === 1 ? ': ' + t[0] : '');
+  var one = subs.length === 1 ? stuFor(subs[0]) : null, hi = one && one.name ? 'Hi ' + String(one.name).split(' ')[0] : 'Hi everyone';
+  var body = hi + ',\n\n' + tt.charAt(0).toUpperCase() + tt.slice(1) + ' has been marked and your result is now ready.\n\nOpen your dashboard to see your marks and the feedback on every question:\n' + lk + '\n\nRead the feedback carefully and come to me with any questions.\n\nMr Atul Soral';
+  var m = document.createElement('div'); m.id = 'mrMail';
+  m.style.cssText = 'position:fixed;right:18px;bottom:18px;z-index:500;max-width:360px;background:#fff;border-radius:16px;padding:16px 18px;box-shadow:0 24px 50px -20px rgba(30,37,71,.5);border:1px solid #e0e7ff;font-size:.85rem;line-height:1.5';
+  m.innerHTML = '<b>📧 Tell the students</b><div style="margin:6px 0 10px;color:#475569">' + (emails.length ? emails.length + ' student' + (emails.length > 1 ? 's' : '') + ' (in BCC) will get one email saying the task is graded, with the link.' : '') +
+    (noMail.length ? '<br>No email saved for: ' + esc(noMail.join(', ')) + '.' : '') + '</div><div style="display:flex;gap:8px;justify-content:flex-end">' +
+    '<button class="btn o" onclick="this.closest(\'#mrMail\').remove()">Not now</button>' +
+    (emails.length ? '<a class="btn p" target="_top" href="mailto:?bcc=' + encodeURIComponent(emails.join(',')) + '&subject=' + encodeURIComponent(subj) + '&body=' + encodeURIComponent(body) + '" onclick="setTimeout(function(){var e=document.getElementById(\'mrMail\');if(e)e.remove()},400)">Open email</a>' : '') + '</div>';
+  document.body.appendChild(m);
+}
 
 /* ---------------- tests ---------------- */
 function testStats(a) {
