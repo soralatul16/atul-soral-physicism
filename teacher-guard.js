@@ -47,18 +47,38 @@
   }
 
   var BTN = 'border:none;border-radius:999px;padding:11px 22px;font-weight:700;cursor:pointer;font-size:.95rem;';
+  /* Google's own sign-in button (no pop-up window needed in Chrome) */
+  var CLIENT_ID = '466087894566-1h33a52rlklhjhbvdglases96r95gotc.apps.googleusercontent.com';
+  function onGoogleCredential(resp) {
+    note('Signing you in…');
+    var cred = firebase.auth.GoogleAuthProvider.credential(resp.credential);
+    firebase.auth().signInWithCredential(cred).then(function () { note(''); })
+      .catch(function (e) { note('<b>Sign-in failed.</b> ' + (e.message || e.code) + '<br><small>(' + (e.code || '') + ')</small>'); });
+  }
+  function googleButton() {
+    var box = document.getElementById('tgGsi'); if (!box) return;
+    function draw() {
+      try {
+        google.accounts.id.initialize({ client_id: CLIENT_ID, callback: onGoogleCredential, auto_select: false, cancel_on_tap_outside: true, use_fedcm_for_button: true, use_fedcm_for_prompt: true, itp_support: true });
+        google.accounts.id.renderButton(box, { theme: 'filled_blue', size: 'large', shape: 'pill', text: 'signin_with', width: 260 });
+      } catch (e) { box.innerHTML = ''; }
+    }
+    if (window.google && google.accounts && google.accounts.id) return draw();
+    var s = document.getElementById('tgGsiJs');
+    if (!s) { s = document.createElement('script'); s.id = 'tgGsiJs'; s.src = 'https://accounts.google.com/gsi/client'; s.async = true; document.head.appendChild(s); }
+    s.addEventListener('load', draw);
+  }
   function signInBox(note) {
     showGate('<h2 style="color:#0d9488;margin:0 0 8px">🔐 Teacher Access</h2>' +
       '<p style="color:#6b7280;font-size:.9rem;margin-bottom:16px">Sign in with your teacher Google account.</p>' +
-      '<button id="tgSignIn" style="' + BTN + 'background:linear-gradient(135deg,#14b8a6,#3b82f6);color:#fff">Sign in with Google</button>' +
+      '<div id="tgGsi" style="display:flex;justify-content:center;min-height:44px"></div>' +
+      '<div style="margin-top:12px;font-size:.78rem;color:#94a3b8">Button not showing? <a href="#" id="tgSignIn" style="color:#6d28d9;font-weight:700">Sign in with a pop-up instead</a></div>' +
       '<div id="tgNote">' + (note || '') + '</div>');
     var b = document.getElementById('tgSignIn');
-    if (b) b.onclick = popup;
+    if (b) b.onclick = function (e) { e.preventDefault(); popup(); };
+    googleButton();
   }
-  var TIPS = '<br><br><b>Fix for Chrome:</b><br>' +
-    '1. Paste <b>chrome://settings/cookies</b> into the address bar. Under <b>Allowed to use third-party cookies</b> press <b>Add</b> and enter <b>soralatul16.github.io</b>.<br>' +
-    '2. Paste <b>chrome://extensions</b> and switch <b>Bitdefender</b> (and any ad-blocker) off, then reload this page.<br>' +
-    '3. Press <b>Sign in with Google</b> again.';
+  var TIPS = '<br><br>Use the blue <b>Sign in with Google</b> button above instead. It does not need a pop-up window.';
   function popup() {
     var p = new firebase.auth.GoogleAuthProvider();
     p.setCustomParameters({ prompt: 'select_account' });
