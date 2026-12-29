@@ -163,20 +163,48 @@
     if (other.length) toast(other.join(', ') + ': save it as a PDF or take a screenshot first, then add it here.', 5200);
   }
 
-  /* paste: images (handled by the board), plus pictures copied from web pages, image links and PDFs */
-  document.addEventListener('paste', function (e) {
-    var t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+  /* Cmd/Ctrl+V: the board's own shortcut cancelled the browser's paste, so
+     screenshots never arrived. Let the real paste happen, and decide in the
+     paste event whether to paste a screenshot/image or board items you copied. */
+  var MARK = 'wb-board-copy:';
+  function typing(t) { return t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable); }
+  window.addEventListener('keydown', function (e) {
+    if (!(e.metaKey || e.ctrlKey) || e.altKey || typing(e.target)) return;
+    var k = (e.key || '').toLowerCase();
+    if (k === 'v') { e.stopImmediatePropagation(); return; }          // do not block the browser's paste
+    if ((k === 'c' || k === 'x') && selectedEls.length) {
+      e.stopImmediatePropagation(); e.preventDefault();
+      if (k === 'c') copySelected(); else cutSelected();
+      var stamp = MARK + Date.now();
+      var onCopy = function (ev) { ev.clipboardData.setData('text/plain', stamp); ev.preventDefault(); };
+      document.addEventListener('copy', onCopy, { once: true });
+      try { document.execCommand('copy'); } catch (er) {}
+      document.removeEventListener('copy', onCopy);
+    }
+  }, true);
+  window.addEventListener('paste', function (e) {
+    if (typing(e.target)) { e.stopImmediatePropagation(); return; }   // typing box: normal text paste only
+    var cd = e.clipboardData, txt = cd ? (cd.getData('text/plain') || '') : '';
+    var hasFile = false, items = (cd && cd.items) || [];
+    for (var i = 0; i < items.length; i++) if (items[i].kind === 'file') hasFile = true;
+    if (txt.indexOf(MARK) === 0 || (!hasFile && !txt.trim() && !(cd && cd.getData('text/html')) && clipboard.length)) {
+      e.preventDefault(); e.stopImmediatePropagation(); pasteClipboard(); return;
+    }
+    pasteSystem(e);
+  }, true);
+
+  /* paste from outside: screenshots, images, PDFs, pictures copied from web pages, image links */
+  function pasteSystem(e) {
     var cd = e.clipboardData; if (!cd) return;
-    var items = cd.items || [], hasImg = false, files = [];
-    for (var i = 0; i < items.length; i++) { if (/^image\//.test(items[i].type)) hasImg = true; if (items[i].kind === 'file') { var f = items[i].getAsFile(); if (f) files.push(f); } }
+    var items = cd.items || [], files = [];
+    for (var i = 0; i < items.length; i++) if (items[i].kind === 'file') { var f = items[i].getAsFile(); if (f) files.push(f); }
     var c = centre();
-    if (files.length) handleFiles(files, c.x, c.y, true);
-    if (hasImg || files.length) return;
+    if (files.length) { e.preventDefault(); e.stopImmediatePropagation(); handleFiles(files, c.x, c.y, false); return; }
     var html = cd.getData('text/html') || '', m = /<img[^>]+src=["']([^"']+)["']/i.exec(html);
-    if (m && !/^data:/.test(m[1]) || m && /^data:image\//.test(m[1])) { e.preventDefault(); return fromUrl(m[1].replace(/&amp;/g, '&'), c.x, c.y); }
+    if (m && !/^data:/.test(m[1]) || m && /^data:image\//.test(m[1])) { e.preventDefault(); e.stopImmediatePropagation(); return fromUrl(m[1].replace(/&amp;/g, '&'), c.x, c.y); }
     var txt = (cd.getData('text/plain') || '').trim();
-    if (/^https?:\/\/\S+\.(png|jpe?g|gif|webp|svg)(\?\S*)?$/i.test(txt) || /^data:image\//.test(txt)) { e.preventDefault(); fromUrl(txt, c.x, c.y); }
-  });
+    if (/^https?:\/\/\S+\.(png|jpe?g|gif|webp|svg)(\?\S*)?$/i.test(txt) || /^data:image\//.test(txt)) { e.preventDefault(); e.stopImmediatePropagation(); fromUrl(txt, c.x, c.y); }
+  }
   document.addEventListener('drop', function (e) {
     var fs = e.dataTransfer && e.dataTransfer.files; if (!fs || !fs.length) return;
     handleFiles(fs, e.clientX, e.clientY, true);     // images are already handled by the board
